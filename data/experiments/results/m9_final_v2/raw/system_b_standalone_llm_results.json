@@ -1,0 +1,243 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1",
+      "3.9.2.2"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "explanation": "The observed error of 0.005 kg for a test load of 5.0 kg does not exceed the Maximum Permissible Error (MPE) of 0.01 kg specified for a Class III instrument at this load range (which corresponds to 0.5 e).",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.507527542009484,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-002",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1",
+      "3.9.2.2"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "explanation": "The observed error of 0.025 exceeds the maximum permissible error (MPE) of 0.015 for the applied load of 15.0 under OIML R 76-1:2006 requirements for a Class III instrument.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.1638105420279317,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-003",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1",
+      "3.9"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "explanation": "According to OIML R 76-1:2006, the absolute value of the error shall not exceed the maximum permissible error (MPE) for the given load. In this test case, the observed error is 0.01, and the MPE is 0.01. Since the absolute observed error equals the MPE exactly and does not exceed it, the instrument complies with clause 3.5.1.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.135133792005945,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-004",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2",
+      "A.4.7"
+    ],
+    "identified_parameters": [
+      "eccentric_loading_errors",
+      "maximum_permitted_error"
+    ],
+    "explanation": "The provided test data and evidence only show the applied load per support point (6.0), but lack the measured error values, indication errors under eccentric loading, and corresponding maximum permitted errors (MPE) required to verify compliance with OIML R 76-1:2006 clause 3.6.2.2 for a load receptor with n > 4 support points.",
+    "traceability_score": 0.2,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.257057375041768,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-005",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "applied_load",
+      "Max"
+    ],
+    "explanation": "According to OIML R 76-1:2006 clause 3.6.2.2, for instruments with n > 4 support points, the fraction of the maximum load applied to each support shall be 1/(n-1) of Max. With Max = 50.0 kg and n = 6, the required load per support is 50.0 / (6 - 1) = 10.0 kg. The test record shows an applied load of only 8.0 kg per support, which fails to meet the requirement.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.5,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.6242077499628067,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-006",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "eccentric_loading_test_data",
+      "maximum_allowable_errors_for_eccentric_loading"
+    ],
+    "explanation": "Clause 3.6.2.2 of OIML R 76-1:2006 governs eccentric loading tests and corresponding error limits for non-automatic weighing instruments. The provided test data only contains a basic support load record without the necessary error measurements, applied eccentric load values, or verification against the maximum permissible errors specified for Class III instruments under eccentric loading.",
+    "traceability_score": 0.2,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.3130700420006178,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-007",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "eccentric_loading_test_results",
+      "load_application_points"
+    ],
+    "explanation": "Clause 3.6.2.2 of OIML R 76-1:2006 specifies the requirements for the distribution of the load on multi-support instruments. There is no test data or evidence provided regarding eccentric loading or load distribution measurements for the multi-support instrument to evaluate compliance.",
+    "traceability_score": 0.2,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.1887312909821048,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-008",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.10.4.6"
+    ],
+    "identified_parameters": [
+      "official_certificate"
+    ],
+    "explanation": "Clause 3.10.4.6 requires official certification (such as an OIML Certificate) for module compatibility and evaluation. Providing only an internal test log without an official certificate fails to meet the compliance verification requirements.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.0536652079899795,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-009",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "explanation": "The evaluation of the instrument specifications, test data, and evidence records reveals conflicting observed error values in the evidence logs (0.005 in calib_record_a vs 0.025 in calib_record_b). The value in calib_record_b (0.025) exceeds the maximum permissible error (MPE) of 0.01 for the given instrument parameters (Class III, e = 0.01). Therefore, the instrument fails compliance under OIML R 76-1:2006 clause 3.5.1.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.3856445829733275,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-010",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "explanation": "According to OIML R 76-1:2006 clause 5.3.5, an electronic instrument shall be designed such that it is not possible to display or transmit any value derived from measurements during the warm-up time. The test evidence record indicates that transmission during warm-up is true, which is a direct violation of this requirement.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.3433456670027226,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-011",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "warm_up_time",
+      "observation_duration",
+      "weighing_result_stability"
+    ],
+    "explanation": "Clause 5.3.5 requires that an electronic instrument is not able to display or transmit a weighing result during the warm-up time. While the evidence shows transmission during warm-up is false, there is insufficient test data detailing the actual warm-up time duration, testing procedure, stability observations, and verification that the display is also inhibited during this period.",
+    "traceability_score": 0.2,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.4149303340236656,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-012",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.1.1",
+      "3.1.2",
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "accuracy_class",
+      "Max",
+      "e",
+      "n_scale_intervals",
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "explanation": "The instrument of accuracy class III with Max = 30.0 kg and e = 0.01 kg has 3000 scale intervals, which is within the permitted limits for Class III. The test data shows an applied load of 20.0 kg with an observed error of 0.012 kg, which is less than or equal to the applicable Maximum Permissible Error (MPE) of 0.015 kg for this load range under initial verification according to OIML R 76-1:2006 requirements.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 1.5522012080182321,
+    "expected_decision": "PASS"
+  }
+]

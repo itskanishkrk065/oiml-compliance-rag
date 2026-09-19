@@ -1,0 +1,242 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "For a Class III instrument at a load of 5.0 (which falls in the range between 0 and 500 e, where mpe is 0.5 e = 0.005 for e = 0.01), or based on the specified MPE of 0.01, the observed error of 0.005 does not exceed the MPE if MPE is 0.01. However, looking closely at the class III MPE structure or comparing observed_error (0.005) against the MPE limit: wait, for 5.0 kg with e = 0.01 kg (500 e), the MPE for initial verification for class III up to 500 e is \u00b10.5 e = \u00b10.005. The observed error is 0.005, which equals the MPE. If the test case specifies MPE as 0.01, let's check: 0.005 <= 0.01. But wait, standard OIML R76 limits for Class III: 0-500e: \u00b10.5e (0.005); 500e-2000e: \u00b11.0e (0.01); 2000e-Max: \u00b11.5e (0.015). For load = 5.0, e = 0.01, load in e = 500 e. The MPE is 0.5 e = 0.005. The observed error is 0.005, which does not exceed the MPE. However, wait, let's re-verify the test data: observed_error is 0.005 and MPE is stated as 0.01 in the test data. Wait, if Mpex is 0.01, 0.005 <= 0.01. But let's check OIML R76 Table 6 for 5.0 kg with e=0.01 (500 e): MPE is 0.5 e = 0.005. If the test case specifies MPE = 0.01, but the actual correct MPE according to R76 Table 6 for 500 e is 0.5 e = 0.005, and the observed error is 0.005 (which equals MPE 0.005), wait, it does not exceed. But if the test data's stated MPE is 0.01, wait, let's evaluate strictly based on test data or standard. Wait, if observed error is 0.005 and MPE is 0.01, it passes. But wait, is there insufficient data or does it fail because clause 3.5.1 isn't explicitly provided in the retrieved context? The retrieved context lacks the text of clause 3.5.1 itself and Table 6 values. Therefore, required parameters or context clauses are missing from the retrieved context, making it INSUFFICIENT_DATA.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 4.731082874990534,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-002",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The observed error of 0.025 exceeds the maximum permissible error (MPE) of 0.015 specified for the test load.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1179935419932008,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-003",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "clause_3.5.1_text"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The query requests evaluation under clause 3.5.1. However, the retrieved OIML context mentions 'see 3.5.1' in the preamble of Table 6 or other contexts, but does not provide the explicit text of clause 3.5.1 containing the defining requirements for maximum permissible errors on initial verification. Therefore, the required regulatory text for clause 3.5.1 is missing from the retrieved context.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.211054332961794,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-004",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "measured_errors_at_support_points",
+      "mpe_for_applied_load"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "According to clause 3.6.2.2, for an instrument with n > 4 support points (here n = 6), a fraction of 1/(n - 1) of the sum of Max and additive tare must be applied to each support point. With Max = 30.0 and additive tare = 0.0, the test load per support point should be 30.0 / (6 - 1) = 6.0. The evidence confirms an applied load of 6.0 per support point. However, the test data lacks the actual weighing errors or indications recorded at each support point to determine if the errors exceed the maximum permissible errors (mpe).",
+    "traceability_score": 0.3,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.431864999991376,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-005",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "applied_load_per_support"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "According to OIML R 76-1:2006 clause 3.6.2.2, for an instrument with n > 4 points of support (here n = 6), the test load applied to each point of support must be the fraction 1/(n - 1) of the sum of the maximum capacity (Max = 50.0) and the maximum additive tare effect (0.0). This required load is (50.0 + 0.0) / (6 - 1) = 50.0 / 5 = 10.0 per support. The evidence record shows an applied load per support of only 8.0, which is less than the required 10.0. Therefore, the instrument fails the eccentricity loading requirement.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.617660791031085,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-006",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "support_load_requirements"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The retrieved OIML context does not contain the text or requirements for clause 3.6.2.2. Therefore, compliance with this specific clause cannot be verified based solely on the supplied regulatory context.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1780074169510044,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-007",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "test_data_multi_support_eccentric_load",
+      "load_positions_evidence"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The provided test data and evidence records do not contain any information or test results regarding the multi-support instrument testing under clause 3.6.2.2. Therefore, there is insufficient data to evaluate compliance.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.2636517499922775,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-008",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.10.4.6"
+    ],
+    "identified_parameters": [
+      "official_module_certificate",
+      "module_metrological_characteristics"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The provided evidence only contains an internal test log (module_test_log) rather than an official certificate or adequate verification data required to evaluate module compatibility and certification compliance under OIML R 76-1:2006 clause 3.10.4.6.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.2844611250329763,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-009",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The evidence records contain conflicting calibration data with ambiguous observed errors (0.005 and 0.025), preventing a definitive evaluation of compliance with OIML R 76-1:2006 clause 3.5.1.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1690345000242814,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-010",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "According to OIML R 76-1:2006 clause 5.3.5, during the warm-up time of an electronic instrument, there shall be no indication or transmission of the weighing result. The provided evidence record indicates that transmission during warm-up occurred (transmission_during_warmup: true), which constitutes a direct violation of the requirement.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1822403330006637,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-011",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "According to OIML R 76-1:2006 clause 5.3.5, during the warm-up time of an electronic instrument, there shall be no indication or transmission of the weighing result. The provided test evidence (warmup_test_record) confirms that transmission during warm-up is false (inhibited properly), satisfying the requirement.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1745784590020776,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-012",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.1.1",
+      "3.1.2",
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "accuracy_class",
+      "Max",
+      "e",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "Although the test case and query reference clauses 3.1.1, 3.1.2, and 3.5.1 and provide some basic instrument parameters and test data, the retrieved OIML R 76-1:2006 context does not contain the specific text, tables, or requirements for those clauses. Therefore, an evaluation cannot be conclusively performed based strictly on the supplied regulatory context.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.380733834055718,
+    "expected_decision": "PASS"
+  }
+]

@@ -1,0 +1,187 @@
+{
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "config_file": "data/experiments/m9_experiment_config_v2.json",
+  "experiment_name": "M9_REASONING_CONTROL_EVALUATION_V2",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  },
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "pilot_mode": false,
+  "case_filter": null,
+  "aggregated_from_existing_raw_results": true,
+  "timestamp": "2026-09-19T18:09:12Z",
+  "systems": [
+    {
+      "system_name": "System A (Rule-Based)",
+      "overall_accuracy": 1.0,
+      "pass_f1": 1.0,
+      "fail_f1": 1.0,
+      "insufficient_data_f1": 1.0,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 5,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 0
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 0.0,
+      "average_retrieval_calls": 0.0,
+      "average_latency_seconds": 7.86006567068398e-05,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 0,
+        "necessary_abstention_count": 4,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 4,
+        "abstention_precision": 1.0,
+        "abstention_recall": 1.0,
+        "deterministic_criterion_resolution_rate": 0.6666666666666666
+      }
+    },
+    {
+      "system_name": "System B (Standalone LLM)",
+      "overall_accuracy": 0.6666666666666666,
+      "pass_f1": 0.7499999999999999,
+      "fail_f1": 0.7499999999999999,
+      "insufficient_data_f1": 0.5,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 3,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 2
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 2,
+          "INSUFFICIENT_DATA": 2
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.2222222222222222,
+      "incorrect_certainty_rate": 0.5,
+      "average_traceability": 0.3333333333333333,
+      "average_llm_calls": 1.0,
+      "average_retrieval_calls": 0.0,
+      "average_latency_seconds": 1.3282771111698821,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 2,
+        "necessary_abstention_count": 2,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 4,
+        "abstention_precision": 0.5,
+        "abstention_recall": 0.5,
+        "deterministic_criterion_resolution_rate": 0.6666666666666666
+      }
+    },
+    {
+      "system_name": "System C (Conventional RAG)",
+      "overall_accuracy": 0.6666666666666666,
+      "pass_f1": 0.33333333333333337,
+      "fail_f1": 0.8571428571428571,
+      "insufficient_data_f1": 0.7272727272727273,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 1,
+          "FAIL": 1,
+          "INSUFFICIENT_DATA": 3
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.1111111111111111,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 0.425,
+      "average_llm_calls": 1.0,
+      "average_retrieval_calls": 1.0,
+      "average_latency_seconds": 1.5618636632522491,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 3,
+        "necessary_abstention_count": 4,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 7,
+        "abstention_precision": 0.5714285714285714,
+        "abstention_recall": 1.0,
+        "deterministic_criterion_resolution_rate": 0.4166666666666667
+      }
+    },
+    {
+      "system_name": "System D (Proposed Agentic RAG - M9)",
+      "overall_accuracy": 0.8333333333333334,
+      "pass_f1": 0.7499999999999999,
+      "fail_f1": 1.0,
+      "insufficient_data_f1": 0.8,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 3,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 2
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 3.5,
+      "average_retrieval_calls": 1.25,
+      "average_latency_seconds": 10.91077781933806,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 2,
+        "necessary_abstention_count": 4,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 6,
+        "abstention_precision": 0.6666666666666666,
+        "abstention_recall": 1.0,
+        "deterministic_criterion_resolution_rate": 0.5
+      }
+    }
+  ]
+}

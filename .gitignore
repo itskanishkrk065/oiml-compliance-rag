@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local tooling / OS
+.DS_Store
+.codegraph/
+.claude/
+.vscode/
+
+# Never commit secrets
+.env
+*.key

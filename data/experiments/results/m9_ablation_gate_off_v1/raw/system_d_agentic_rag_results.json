@@ -1,0 +1,42 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_d_agentic_rag",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "iterations": 1,
+    "termination_reason": "m8_style_criterion_true_supported",
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 2,
+    "retrieval_calls": 1,
+    "latency_seconds": 5.010277708992362,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-002",
+    "system_id": "system_d_agentic_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "iterations": 2,
+    "termination_reason": "m8_style_criterion_false",
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 4,
+    "retrieval_calls": 2,
+    "latency_seconds": 8.502382542006671,
+    "expected_decision": "FAIL"
+  }
+]

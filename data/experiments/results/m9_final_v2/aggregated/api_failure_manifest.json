@@ -1,0 +1,14 @@
+{
+  "api_failures": [
+    {
+      "experiment": "M9_REASONING_CONTROL_EVALUATION_V2",
+      "system": "system_c_conventional_rag",
+      "case_id": "COMP-010",
+      "case_index": 10,
+      "error_type": "QuotaExhaustedError",
+      "error_message": "System C (gemini-3.5-flash-lite): daily quota exhausted (ClientError).",
+      "model": "gemini-3.5-flash-lite",
+      "timestamp": "2026-09-19T18:00:47Z"
+    }
+  ]
+}

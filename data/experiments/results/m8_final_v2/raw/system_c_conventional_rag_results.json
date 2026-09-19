@@ -1,0 +1,229 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "For a Class III instrument at a load of 5.0 (which falls in the range of 0 to 500 e, where mpe = \u00b10.5 e = \u00b10.005), the maximum permissible error (MPE) is 0.005. The observed error is 0.005, which does not exceed the MPE strictly, but let's check Table 6 limits for Class III: 0 to 500 e -> \u00b10.5 e. Here e = 0.01, so 0.5 e = 0.005. However, the test data states MPE = 0.01 while observed error is 0.005. Wait, looking at the MPE provided in the test data: MPE = 0.01, but for 5.0 kg with e = 0.01 kg (500 e), the MPE for Class III is 0.5 e = 0.005. Since the test data states MPE is 0.01 and observed error is 0.005, the observed error meets the test data MPE. Wait, let's re-verify the standard MPE for 5.0 kg. 5.0 kg = 500 e. For Class III, up to 500 e, MPE is \u00b10.5 e = \u00b10.005. The test data says MPE = 0.01, which is incorrect according to OIML R76 Table 6 for 500 e. But based on the provided test data values (observed_error = 0.005, MPE = 0.01), 0.005 <= 0.01, so it passes the stated MPE. Wait! Let's re-read carefully: observed_error = 0.005, MPE = 0.01. Wait, if observed error is 0.005 and MPE is 0.01, it passes. But wait, is there an inconsistency? Let's check if the prompt's retrieved context has clause 3.5.1 text. The retrieved context does not contain the exact text of clause 3.5.1 or Table 6, but gives general context. Since the query asks to evaluate against clause 3.5.1 and the retrieved context lacks the specific text and limits of 3.5.1, or if we look at the parameters: observed_error (0.005) <= MPE (0.01). However, MPE for 5.0 kg with e=0.01 is 0.005. If observed_error is 0.005, it equals MPE. But OIML R76 requires error not to exceed MPE. Wait, if the provided MPE in test_data is 0.01, then it passes. But wait, is the data sufficient or is there a violation? Let's check INSUFFICIENT_DATA if clause 3.5.1 text is missing from retrieved context. The retrieved oiml context has null clause_ids. Therefore, the required regulatory text for clause 3.5.1 is missing from the retrieved context, making it impossible to verify against the specific clause text from the retrieval set. Thus, decision is INSUFFICIENT_DATA.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 3.1225226660026237,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-002",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "load",
+      "observed_error",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The observed error of 0.025 exceeds the maximum permissible error (MPE) of 0.015 specified for the test load.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1659962089906912,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-003",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "Although the test data indicates the absolute observed error equals the maximum permissible error (0.01), clause 3.5.1 and its text are not explicitly provided in the retrieved OIML context to perform a complete regulatory compliance verification against that specific clause id.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1680876669997815,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-004",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "error_indication_at_each_support_point",
+      "mpe_for_applied_load"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "Clause 3.6.2.2 specifies that for an instrument with n > 4 points of support (in this case n = 6), a test load equal to 1/(n - 1) of the sum of the maximum capacity and maximum additive tare effect shall be applied to each support point. For Max = 30.0 and additive tare = 0.0, the required test load per support is (30.0 / 5) = 6.0, which matches the applied load in the evidence record. However, the test data and evidence records lack the actual indication errors or measurement results for each support point to verify whether the errors exceed the maximum permissible errors (mpe).",
+    "traceability_score": 0.3,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.6842948330158833,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-005",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [],
+    "identified_parameters": [],
+    "retrieved_clause_count": 10,
+    "explanation": "Error during generation: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite\\nPlease retry in 57.855239801s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://ai.google.dev/gemini-api/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '15'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '57s'}]}}",
+    "traceability_score": 0.3,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 0.4514833750145044,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-006",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [],
+    "identified_parameters": [],
+    "retrieved_clause_count": 10,
+    "explanation": "Error during generation: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite\\nPlease retry in 55.45219624s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://ai.google.dev/gemini-api/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '15'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '55s'}]}}",
+    "traceability_score": 0.3,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 0.4513826250040438,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-007",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [],
+    "identified_parameters": [],
+    "retrieved_clause_count": 10,
+    "explanation": "Error during generation: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite\\nPlease retry in 52.899597906s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://ai.google.dev/gemini-api/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '15'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '52s'}]}}",
+    "traceability_score": 0.3,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 0.5297333749767859,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-008",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.10.4.6"
+    ],
+    "identified_parameters": [
+      "official_module_certificate"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The evidence provided consists only of an internal test log ('module_test_log') rather than an official module certificate or required compatibility documentation as specified under OIML R 76-1:2006 for verifying module compatibility and certification.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1969774159952067,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-009",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "The evidence records contain conflicting observed error values (0.005 and 0.025) and the retrieved OIML context does not provide specific normative text for clause 3.5.1 or the explicit verification criteria for the conflicting test data.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.1728682920220308,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-010",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "According to OIML R 76-1:2006 clause 5.3.5, during the warm-up time of an electronic instrument, there shall be no indication or transmission of the weighing result. The provided evidence record indicates that transmission during warm-up is true (transmission occurred), which constitutes a direct violation of clause 5.3.5.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.0115901670069434,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-011",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "According to OIML R 76-1:2006 clause 5.3.5, during the warm-up time of an electronic instrument there shall be no indication or transmission of the weighing result. The provided test evidence (warmup_test_record) confirms that transmission during warm-up is false, complying fully with the requirement.",
+    "traceability_score": 0.6,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.125076333002653,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-012",
+    "system_id": "system_c_conventional_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.1.1",
+      "3.1.2",
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "verification_scale_interval",
+      "number_of_scale_intervals",
+      "MPE_limits"
+    ],
+    "retrieved_clause_count": 10,
+    "explanation": "Although the test data and instrument parameters are provided in the test case, the retrieved OIML context does not contain the explicit regulatory text or limit tables for clauses 3.1.1, 3.1.2, and 3.5.1 necessary to formally evaluate the MPE scale interval requirements against OIML R 76-1:2006.",
+    "traceability_score": 0.3,
+    "hallucination_rate": 1.0,
+    "llm_calls": 1,
+    "retrieval_calls": 1,
+    "latency_seconds": 1.2700770829978865,
+    "expected_decision": "PASS"
+  }
+]

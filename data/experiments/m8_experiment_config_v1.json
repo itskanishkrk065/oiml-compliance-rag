@@ -1,0 +1,63 @@
+{
+  "experiment_name": "M8_COMPLIANCE_BENCHMARK_EVALUATION",
+  "version": "v1",
+  "date": "2026-09-11",
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v1.json",
+  "document": "OIML R 76-1:2006",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  },
+  "retrieval": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "lexical_weight": 0.35,
+    "semantic_weight": 0.35,
+    "structural_weight": 0.30,
+    "candidate_k": 50,
+    "anchor_k": 5,
+    "top_k": 10
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "systems": [
+    {
+      "system_id": "system_a_rule_based",
+      "name": "System A: Rule-Based Deterministic Baseline",
+      "description": "Hardcoded deterministic rule table evaluating test case data directly through M3."
+    },
+    {
+      "system_id": "system_b_standalone_llm",
+      "name": "System B: Standalone LLM Baseline",
+      "description": "Direct Gemini prompting with test case without OIML retrieval."
+    },
+    {
+      "system_id": "system_c_conventional_rag",
+      "name": "System C: Conventional RAG Baseline",
+      "description": "Single-shot hybrid retrieval (K=10) + single-shot LLM reasoning without iterative loops or M7 verification."
+    },
+    {
+      "system_id": "system_d_agentic_rag",
+      "name": "System D: Proposed Agentic RAG Framework",
+      "description": "Full iterative pipeline: M4 retrieval -> M5 reasoning -> M5.7 validation -> M6 planning -> M7 evidence verification -> M3 deterministic evaluation."
+    }
+  ],
+  "metrics": [
+    "overall_accuracy",
+    "pass_f1",
+    "fail_f1",
+    "insufficient_data_f1",
+    "confusion_matrix",
+    "false_pass_rate",
+    "false_fail_rate",
+    "incorrect_certainty_rate",
+    "traceability_score",
+    "hallucination_rate",
+    "average_latency_seconds",
+    "average_llm_calls",
+    "average_retrieval_calls"
+  ]
+}

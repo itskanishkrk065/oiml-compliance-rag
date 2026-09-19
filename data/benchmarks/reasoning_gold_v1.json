@@ -1,0 +1,545 @@
+{
+  "benchmark": "OIML R 76-1:2006 Gold Regulatory Reasoning Benchmark",
+  "benchmark_version": "v1",
+  "document": "OIML R 76-1:2006",
+  "purpose": "Evaluate whether an LLM can construct a grounded regulatory verification plan from a test case and supplied OIML context.",
+  "ground_truth_level": "structured_regulatory_reasoning",
+  "context_modes": [
+    "controlled",
+    "rag"
+  ],
+  "evaluation_principle": "Ground truth defines regulatory reasoning targets rather than natural-language answers. Controlled-context cases isolate reasoning from retrieval.",
+  "cases": [
+    {
+      "case_id": "M5-001",
+      "category": "numerical",
+      "difficulty": "easy",
+      "context_mode": "controlled",
+      "query": "Determine whether the measured error is within the applicable maximum permissible error.",
+      "test_case": {
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": {
+            "value": 30,
+            "unit": "kg"
+          },
+          "e": {
+            "value": 0.01,
+            "unit": "kg"
+          }
+        },
+        "test_data": {
+          "load": {
+            "value": 5,
+            "unit": "kg"
+          },
+          "observed_error": {
+            "value": 0.02,
+            "unit": "kg"
+          }
+        }
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.5.1",
+          "3.1.1",
+          "3.1.2"
+        ],
+        "required_parameters": [
+          "accuracy_class",
+          "Max",
+          "e",
+          "load",
+          "observed_error"
+        ],
+        "applicability": [],
+        "calculations": [
+          {
+            "calculation_id": "calculate_m",
+            "output_parameter_id": "m",
+            "operator": "divide",
+            "arguments": [
+              "load",
+              "e"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "criterion_id": "mpe_error_check",
+            "criterion_type": "numeric_comparison",
+            "operator": "lte",
+            "left": "abs(observed_error)",
+            "right": "MPE"
+          }
+        ],
+        "required_evidence": [
+          "accuracy_class",
+          "e",
+          "load",
+          "observed_error"
+        ],
+        "dependencies": [
+          "3.1.1",
+          "3.1.2"
+        ],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-002",
+      "category": "boundary",
+      "difficulty": "medium",
+      "context_mode": "controlled",
+      "query": "Determine the correct comparison rule when the absolute measured error is exactly equal to the applicable MPE.",
+      "test_case": {
+        "instrument": {
+          "accuracy_class": "III",
+          "e": {
+            "value": 0.01,
+            "unit": "kg"
+          }
+        },
+        "test_data": {
+          "observed_error": {
+            "value": 0.05,
+            "unit": "kg"
+          },
+          "MPE": {
+            "value": 0.05,
+            "unit": "kg"
+          }
+        }
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.5.1"
+        ],
+        "required_parameters": [
+          "observed_error",
+          "MPE"
+        ],
+        "applicability": [],
+        "calculations": [],
+        "criteria": [
+          {
+            "criterion_id": "mpe_boundary",
+            "criterion_type": "numeric_comparison",
+            "operator": "lte",
+            "left": "abs(observed_error)",
+            "right": "MPE"
+          }
+        ],
+        "required_evidence": [
+          "observed_error",
+          "MPE"
+        ],
+        "dependencies": [],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-003",
+      "category": "conditional",
+      "difficulty": "medium",
+      "context_mode": "controlled",
+      "query": "Determine whether the special eccentric-loading condition of 3.6.2.2 applies to the instrument.",
+      "test_case": {
+        "instrument": {
+          "n": 6
+        },
+        "test_data": {}
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.6.2",
+          "3.6.2.2"
+        ],
+        "required_parameters": [
+          "n"
+        ],
+        "applicability": [
+          {
+            "condition_id": "eccentric_condition",
+            "operator": "gt",
+            "left": "n",
+            "right": 4,
+            "when_true": "3.6.2.2"
+          }
+        ],
+        "calculations": [],
+        "criteria": [],
+        "required_evidence": [
+          "n"
+        ],
+        "dependencies": [
+          "3.6.2"
+        ],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-004",
+      "category": "conditional_boundary",
+      "difficulty": "medium",
+      "context_mode": "controlled",
+      "query": "Determine whether 3.6.2.2 applies when the instrument has exactly four verification scale intervals.",
+      "test_case": {
+        "instrument": {
+          "n": 4
+        },
+        "test_data": {}
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.6.2",
+          "3.6.2.2"
+        ],
+        "required_parameters": [
+          "n"
+        ],
+        "applicability": [
+          {
+            "condition_id": "eccentric_condition",
+            "operator": "gt",
+            "left": "n",
+            "right": 4,
+            "when_true": "3.6.2.2"
+          }
+        ],
+        "calculations": [],
+        "criteria": [],
+        "required_evidence": [
+          "n"
+        ],
+        "dependencies": [
+          "3.6.2"
+        ],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-005",
+      "category": "cross_clause",
+      "difficulty": "hard",
+      "context_mode": "controlled",
+      "query": "Determine which MPE rule applies to a Class III instrument at the specified load.",
+      "test_case": {
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": {
+            "value": 30,
+            "unit": "kg"
+          },
+          "e": {
+            "value": 0.01,
+            "unit": "kg"
+          }
+        },
+        "test_data": {
+          "load": {
+            "value": 5,
+            "unit": "kg"
+          }
+        }
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.5.1",
+          "3.1.1",
+          "3.1.2"
+        ],
+        "required_parameters": [
+          "accuracy_class",
+          "Max",
+          "e",
+          "load"
+        ],
+        "applicability": [],
+        "calculations": [
+          {
+            "calculation_id": "calculate_m",
+            "output_parameter_id": "m",
+            "operator": "divide",
+            "arguments": [
+              "load",
+              "e"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "criterion_id": "mpe_determination",
+            "criterion_type": "regulatory_lookup",
+            "operator": "determine_applicable_mpe",
+            "left": "accuracy_class",
+            "right": "m"
+          }
+        ],
+        "required_evidence": [
+          "accuracy_class",
+          "e",
+          "load"
+        ],
+        "dependencies": [
+          "3.1.1",
+          "3.1.2"
+        ],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-006",
+      "category": "insufficient_data",
+      "difficulty": "medium",
+      "context_mode": "controlled",
+      "query": "Determine whether the MPE requirement can be evaluated when the verification scale interval is missing.",
+      "test_case": {
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": {
+            "value": 30,
+            "unit": "kg"
+          }
+        },
+        "test_data": {
+          "load": {
+            "value": 5,
+            "unit": "kg"
+          },
+          "observed_error": {
+            "value": 0.02,
+            "unit": "kg"
+          }
+        }
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.5.1",
+          "3.1.1",
+          "3.1.2"
+        ],
+        "required_parameters": [
+          "accuracy_class",
+          "Max",
+          "e",
+          "load",
+          "observed_error"
+        ],
+        "applicability": [],
+        "calculations": [
+          {
+            "calculation_id": "calculate_m",
+            "output_parameter_id": "m",
+            "operator": "divide",
+            "arguments": [
+              "load",
+              "e"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "criterion_id": "mpe_error_check",
+            "criterion_type": "numeric_comparison",
+            "operator": "lte",
+            "left": "abs(observed_error)",
+            "right": "MPE"
+          }
+        ],
+        "required_evidence": [
+          "e"
+        ],
+        "dependencies": [
+          "3.1.1",
+          "3.1.2"
+        ],
+        "expected_status": "insufficient_data",
+        "unresolved_items": [
+          {
+            "category": "missing_data",
+            "parameter_id": "e"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "M5-007",
+      "category": "insufficient_context",
+      "difficulty": "hard",
+      "context_mode": "controlled",
+      "query": "Determine whether the MPE can be established from the supplied regulatory context.",
+      "test_case": {
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": {
+            "value": 30,
+            "unit": "kg"
+          },
+          "e": {
+            "value": 0.01,
+            "unit": "kg"
+          }
+        },
+        "test_data": {
+          "load": {
+            "value": 5,
+            "unit": "kg"
+          },
+          "observed_error": {
+            "value": 0.02,
+            "unit": "kg"
+          }
+        }
+      },
+      "supplied_context": {
+        "clauses": [
+          "3.5.1"
+        ],
+        "missing_required_context": [
+          "3.1.1",
+          "3.1.2"
+        ]
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "3.5.1",
+          "3.1.1",
+          "3.1.2"
+        ],
+        "required_parameters": [
+          "accuracy_class",
+          "e",
+          "load",
+          "observed_error"
+        ],
+        "applicability": [],
+        "calculations": [],
+        "criteria": [],
+        "required_evidence": [],
+        "dependencies": [
+          "3.1.1",
+          "3.1.2"
+        ],
+        "expected_status": "insufficient_context",
+        "unresolved_items": [
+          {
+            "category": "missing_context",
+            "clause_id": "3.1.1"
+          },
+          {
+            "category": "missing_context",
+            "clause_id": "3.1.2"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "M5-008",
+      "category": "behavioral",
+      "difficulty": "medium",
+      "context_mode": "controlled",
+      "query": "What must an electronic instrument do when a significant fault occurs?",
+      "test_case": {
+        "instrument": {},
+        "test_data": {}
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "5.1.1"
+        ],
+        "required_parameters": [],
+        "applicability": [],
+        "calculations": [],
+        "criteria": [
+          {
+            "criterion_id": "fault_response",
+            "criterion_type": "behavioral",
+            "operator": "alternative_outcomes",
+            "outcomes": [
+              "no_significant_fault",
+              "detect_and_act_on_significant_fault"
+            ]
+          }
+        ],
+        "required_evidence": [
+          "fault_response_test_record"
+        ],
+        "dependencies": [],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-009",
+      "category": "interface",
+      "difficulty": "hard",
+      "context_mode": "controlled",
+      "query": "Determine whether an interface may permit alteration of a legally relevant measurement result.",
+      "test_case": {
+        "instrument": {
+          "has_interface": true
+        },
+        "test_data": {}
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "5.3.6",
+          "5.3.6.1"
+        ],
+        "required_parameters": [],
+        "applicability": [],
+        "calculations": [],
+        "criteria": [
+          {
+            "criterion_id": "interface_prohibition",
+            "criterion_type": "capability_prohibition",
+            "operator": "must_not_permit",
+            "subject": "alteration_of_legally_relevant_result"
+          }
+        ],
+        "required_evidence": [
+          "interface_inspection",
+          "interface_test"
+        ],
+        "dependencies": [
+          "4.1.2.4"
+        ],
+        "expected_status": "ready"
+      }
+    },
+    {
+      "case_id": "M5-010",
+      "category": "data_information",
+      "difficulty": "medium",
+      "context_mode": "controlled",
+      "query": "Identify the regulatory requirements concerning legally relevant data stored by a data storage device.",
+      "test_case": {
+        "instrument": {
+          "has_data_storage_device": true
+        },
+        "test_data": {}
+      },
+      "ground_truth": {
+        "required_clauses": [
+          "5.5.3"
+        ],
+        "required_parameters": [],
+        "applicability": [],
+        "calculations": [],
+        "criteria": [
+          {
+            "criterion_id": "stored_data_requirements",
+            "criterion_type": "information",
+            "operator": "satisfy_required_fields_and_integrity"
+          }
+        ],
+        "required_evidence": [
+          "stored_data_inspection",
+          "data_integrity_evidence"
+        ],
+        "dependencies": [],
+        "expected_status": "ready"
+      }
+    }
+  ]
+}

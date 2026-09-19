@@ -1,0 +1,89 @@
+{
+  "experiment_name": "M9_REASONING_CONTROL_EVALUATION_V2",
+  "version": "v2",
+  "date": "2026-09-19",
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "document": "OIML R 76-1:2006",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  },
+  "configuration_changes": [
+    {
+      "date": "2026-09-19",
+      "change": "Final model for the M9 main experiment: gemini-3.5-flash-lite — IDENTICAL to the frozen M8 baseline model, so M8-to-M9 System D differences are purely architectural. Selection history: gemini-2.5-flash-lite and gemini-2.5-flash were both rejected by the first API key (404 NOT_FOUND, 'no longer available to new users'); the diagnostic pilot was run with owner-selected gemini-3.5-flash; for the main experiment the owner supplied a new API key and reverted to the M9 config v1 / M8 baseline model gemini-3.5-flash-lite.",
+      "kind": "configuration_change",
+      "note": "This is a model/configuration change record, NOT an architectural improvement. The 4-case diagnostic pilot (m9_pilot_v2) used gemini-3.5-flash; the main experiment uses gemini-3.5-flash-lite — the pilot is diagnostic evidence only and is not directly model-comparable to the main run. No silent fallback: if the configured model is unavailable, the run terminates cleanly with a typed permanent API error."
+    },
+    {
+      "date": "2026-09-19",
+      "change": "Added retry_policy block (bounded exponential backoff; daily-quota exhaustion terminates the run cleanly; permanent errors are recorded and terminate the run).",
+      "kind": "configuration_addition"
+    }
+  ],
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0,
+    "quota_behavior": "terminate_cleanly",
+    "permanent_error_behavior": "record_and_terminate"
+  },
+  "retrieval": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "lexical_weight": 0.35,
+    "semantic_weight": 0.35,
+    "structural_weight": 0.30,
+    "candidate_k": 50,
+    "anchor_k": 5,
+    "top_k": 10
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "systems": [
+    {
+      "system_id": "system_a_rule_based",
+      "name": "System A: Rule-Based Deterministic Baseline",
+      "description": "Hardcoded deterministic rule table evaluating test case data directly through M3."
+    },
+    {
+      "system_id": "system_b_standalone_llm",
+      "name": "System B: Standalone LLM Baseline",
+      "description": "Direct Gemini prompting with test case without OIML retrieval."
+    },
+    {
+      "system_id": "system_c_conventional_rag",
+      "name": "System C: Conventional RAG Baseline",
+      "description": "Single-shot hybrid retrieval (K=10) + single-shot LLM reasoning without iterative loops or M7 verification."
+    },
+    {
+      "system_id": "system_d_agentic_rag",
+      "name": "System D: Proposed Agentic RAG Framework (M9 Improved Reasoning Control)",
+      "description": "Iterative pipeline with Deterministic Criterion Computability Gate, Parameter-Necessity Classification (Minimal Evidence Principle), Criterion Sanity Checking, and bounded API retry policy."
+    }
+  ],
+  "metrics": [
+    "overall_accuracy",
+    "pass_f1",
+    "fail_f1",
+    "insufficient_data_f1",
+    "confusion_matrix",
+    "false_pass_rate",
+    "false_fail_rate",
+    "incorrect_certainty_rate",
+    "traceability_score",
+    "hallucination_rate",
+    "average_latency_seconds",
+    "average_llm_calls",
+    "average_retrieval_calls",
+    "unnecessary_abstention_count",
+    "necessary_abstention_count",
+    "abstention_precision",
+    "abstention_recall",
+    "deterministic_criterion_resolution_rate"
+  ]
+}

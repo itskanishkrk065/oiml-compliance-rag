@@ -1,0 +1,330 @@
+{
+  "benchmark": "OIML R 76-1:2006 Gold Retrieval Benchmark",
+  "benchmark_version": "v1",
+  "document": "OIML R 76-1:2006",
+  "purpose": "Gold-standard benchmark for evaluating retrieval of regulatory requirements, normative context, test procedures, numerical criteria, conditional requirements, evidence requirements, and cross-clause regulatory knowledge.",
+  "ground_truth_level": "regulatory_section",
+  "evaluation_principle": "Queries are annotated independently of retrieval-unit chunking. Retrieved units are mapped to their section ancestry before computing section-level retrieval metrics.",
+  "queries": [
+    {
+      "query_id": "Q001",
+      "query": "What is the repeatability requirement for an instrument?",
+      "query_type": "direct",
+      "difficulty": "easy",
+      "required_sections": ["3.6.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q002",
+      "query": "How is the variation between repeated weighings of the same load limited?",
+      "query_type": "paraphrase",
+      "difficulty": "easy",
+      "required_sections": ["3.6.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q003",
+      "query": "What requirement applies to the error of an individual weighing result?",
+      "query_type": "direct",
+      "difficulty": "easy",
+      "required_sections": ["3.6"],
+      "supporting_sections": ["3.5"]
+    },
+    {
+      "query_id": "Q004",
+      "query": "What tests are used to evaluate eccentric loading?",
+      "query_type": "family",
+      "difficulty": "medium",
+      "required_sections": ["3.6.2"],
+      "supporting_sections": ["3.6.2.1", "3.6.2.2", "3.6.2.3", "3.6.2.4"]
+    },
+    {
+      "query_id": "Q005",
+      "query": "What eccentric loading test applies when the load receptor has more than four support points?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["3.6.2.2"],
+      "supporting_sections": ["3.6.2"]
+    },
+    {
+      "query_id": "Q006",
+      "query": "What test load is applied to an instrument used for weighing rolling loads?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["3.6.2.4"],
+      "supporting_sections": ["3.6.2"]
+    },
+    {
+      "query_id": "Q007",
+      "query": "What load is applied to an instrument with minimal off-centre loading?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["3.6.2.3"],
+      "supporting_sections": ["3.6.2"]
+    },
+    {
+      "query_id": "Q008",
+      "query": "What is the default load used for the eccentric loading test?",
+      "query_type": "procedure",
+      "difficulty": "easy",
+      "required_sections": ["3.6.2.1"],
+      "supporting_sections": ["3.6.2"]
+    },
+    {
+      "query_id": "Q009",
+      "query": "What are the maximum permissible errors for increasing and decreasing loads?",
+      "query_type": "numerical",
+      "difficulty": "medium",
+      "required_sections": ["3.5.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q010",
+      "query": "How is the maximum permissible error determined for different load ranges?",
+      "query_type": "numerical",
+      "difficulty": "medium",
+      "required_sections": ["3.5.1"],
+      "supporting_sections": ["3.1.1", "3.1.2"]
+    },
+    {
+      "query_id": "Q011",
+      "query": "What determines the accuracy class of a weighing instrument?",
+      "query_type": "classification",
+      "difficulty": "easy",
+      "required_sections": ["3.1.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q012",
+      "query": "How is MPE related to the verification scale interval and accuracy class?",
+      "query_type": "cross_clause",
+      "difficulty": "hard",
+      "required_sections": ["3.1.1", "3.1.2", "3.5.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q013",
+      "query": "What accuracy is required of the weights used for testing?",
+      "query_type": "test_standard",
+      "difficulty": "medium",
+      "required_sections": ["3.7"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q014",
+      "query": "What requirements apply to the uncertainty of test weights?",
+      "query_type": "test_standard",
+      "difficulty": "medium",
+      "required_sections": ["3.7"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q015",
+      "query": "When can substitution weights of less than half the maximum capacity be used?",
+      "query_type": "conditional",
+      "difficulty": "hard",
+      "required_sections": ["3.7.3"],
+      "supporting_sections": ["3.6.1"]
+    },
+    {
+      "query_id": "Q016",
+      "query": "What additional load is required to test discrimination in a non-self-indicating instrument?",
+      "query_type": "numerical",
+      "difficulty": "medium",
+      "required_sections": ["3.8.2.1"],
+      "supporting_sections": ["3.8"]
+    },
+    {
+      "query_id": "Q017",
+      "query": "What discrimination test applies to an analog indicating instrument?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["3.8.2.2"],
+      "supporting_sections": ["3.8"]
+    },
+    {
+      "query_id": "Q018",
+       "query": "What additional load is used for the discrimination test when d is at least 5 mg?",
+       "query_type": "conditional",
+       "difficulty": "medium",
+       "required_sections": ["3.8.2.2"],
+       "supporting_sections": ["3.8"]
+    },
+    {
+      "query_id": "Q019",
+      "query": "What must happen when an electronic instrument is exposed to disturbances?",
+      "query_type": "behavioral",
+      "difficulty": "medium",
+      "required_sections": ["5.1.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q020",
+      "query": "What are the possible responses to a significant fault?",
+      "query_type": "behavioral",
+      "difficulty": "medium",
+      "required_sections": ["5.1.1", "5.2"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q021",
+      "query": "How should a significant fault be indicated to the user?",
+      "query_type": "evidence",
+      "difficulty": "medium",
+      "required_sections": ["5.1.1", "5.2"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q022",
+      "query": "Can different parts of an electronic instrument be evaluated separately for faults?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["5.1.4"],
+      "supporting_sections": ["5.1.1"]
+    },
+    {
+      "query_id": "Q023",
+      "query": "What humidity condition is used for testing electronic instruments?",
+      "query_type": "environmental_test",
+      "difficulty": "easy",
+      "required_sections": ["5.3.2"],
+      "supporting_sections": ["3.9"]
+    },
+    {
+      "query_id": "Q024",
+      "query": "Which instruments are exempt from the humidity test requirement?",
+      "query_type": "exception",
+      "difficulty": "hard",
+      "required_sections": ["5.3.2"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q025",
+      "query": "What requirements apply to interfaces of an electronic instrument?",
+      "query_type": "direct",
+      "difficulty": "easy",
+      "required_sections": ["5.3.6"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q026",
+      "query": "What functions must an interface be prevented from performing?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["5.3.6.1"],
+      "supporting_sections": ["5.3.6"]
+    },
+    {
+      "query_id": "Q027",
+      "query": "When does an interface need to be secured against prohibited functions?",
+      "query_type": "conditional",
+      "difficulty": "hard",
+      "required_sections": ["5.3.6.2"],
+      "supporting_sections": ["5.3.6.1", "4.1.2.4"]
+    },
+    {
+      "query_id": "Q028",
+      "query": "What must an interface transmit to a regulated peripheral?",
+      "query_type": "conditional",
+      "difficulty": "medium",
+      "required_sections": ["5.3.6.3"],
+      "supporting_sections": ["5.3.6"]
+    },
+    {
+      "query_id": "Q029",
+      "query": "What requirements apply to embedded software?",
+      "query_type": "software",
+      "difficulty": "medium",
+      "required_sections": ["5.5.1"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q030",
+      "query": "What evidence identifies legally relevant software?",
+      "query_type": "evidence",
+      "difficulty": "hard",
+      "required_sections": ["5.5.1", "5.5.2.2"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q031",
+      "query": "How must legally relevant software be protected from unauthorized intervention?",
+      "query_type": "software",
+      "difficulty": "medium",
+      "required_sections": ["5.5.2.2"],
+      "supporting_sections": ["5.3.6.1"]
+    },
+    {
+      "query_id": "Q032",
+      "query": "What documentation is required for legally relevant software?",
+      "query_type": "evidence",
+      "difficulty": "medium",
+      "required_sections": ["5.5.2.2"],
+      "supporting_sections": ["8.2.1.2"]
+    },
+    {
+      "query_id": "Q033",
+      "query": "What information must be stored by a data storage device?",
+      "query_type": "data",
+      "difficulty": "medium",
+      "required_sections": ["5.5.3.2"],
+      "supporting_sections": ["5.5.3"]
+    },
+    {
+      "query_id": "Q034",
+      "query": "What requirements ensure the integrity of stored legally relevant data?",
+      "query_type": "data",
+      "difficulty": "medium",
+      "required_sections": ["5.5.3.3"],
+      "supporting_sections": ["5.5.3"]
+    },
+    {
+      "query_id": "Q035",
+      "query": "What must a digital indication do when the instrument reaches stable equilibrium?",
+      "query_type": "behavioral",
+      "difficulty": "medium",
+      "required_sections": ["4.4"],
+      "supporting_sections": ["4.2.1", "4.2.5"]
+    },
+    {
+      "query_id": "Q036",
+      "query": "What operations are prohibited while the indication is unstable?",
+      "query_type": "behavioral",
+      "difficulty": "medium",
+      "required_sections": ["4.4"],
+      "supporting_sections": []
+    },
+    {
+      "query_id": "Q037",
+      "query": "What requirements apply to preset tare values?",
+      "query_type": "direct",
+      "difficulty": "medium",
+      "required_sections": ["4.7"],
+      "supporting_sections": ["4.6"]
+    },
+    {
+      "query_id": "Q038",
+      "query": "What happens when an instrument changes between multiple ranges?",
+      "query_type": "state_transition",
+      "difficulty": "hard",
+      "required_sections": ["4.10"],
+      "supporting_sections": ["3.1.2", "3.2"]
+    },
+    {
+      "query_id": "Q039",
+      "query": "How can compliance with the maximum permissible error be demonstrated during testing?",
+      "query_type": "cross_clause",
+      "difficulty": "hard",
+      "required_sections": ["3.5.1", "A.4.4.3"],
+      "supporting_sections": ["3.5"]
+    },
+    {
+      "query_id": "Q040",
+      "query": "How is the test load for eccentric loading determined for different instrument configurations?",
+      "query_type": "cross_clause",
+      "difficulty": "hard",
+      "required_sections": ["3.6.2.1", "3.6.2.2", "3.6.2.3", "3.6.2.4"],
+      "supporting_sections": ["3.6.2"]
+    }
+  ]
+}

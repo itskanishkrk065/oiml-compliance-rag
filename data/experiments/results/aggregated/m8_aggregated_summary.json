@@ -1,0 +1,131 @@
+{
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "pilot_mode": false,
+  "timestamp": "2026-09-11T16:17:32Z",
+  "systems": [
+    {
+      "system_name": "System A (Rule-Based)",
+      "overall_accuracy": 1.0,
+      "pass_f1": 1.0,
+      "fail_f1": 1.0,
+      "insufficient_data_f1": 1.0,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 5,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 0
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 0.0,
+      "average_retrieval_calls": 0.0,
+      "average_latency_seconds": 0.0001424028329590025
+    },
+    {
+      "system_name": "System B (Standalone LLM)",
+      "overall_accuracy": 0.6666666666666666,
+      "pass_f1": 0.7499999999999999,
+      "fail_f1": 0.7499999999999999,
+      "insufficient_data_f1": 0.5,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 3,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 2
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 2,
+          "INSUFFICIENT_DATA": 2
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.2222222222222222,
+      "incorrect_certainty_rate": 0.5,
+      "average_traceability": 0.3333333333333333,
+      "average_llm_calls": 1.0,
+      "average_retrieval_calls": 0.0,
+      "average_latency_seconds": 6.420067437415128
+    },
+    {
+      "system_name": "System C (Conventional RAG)",
+      "overall_accuracy": 0.5833333333333334,
+      "pass_f1": 0.33333333333333337,
+      "fail_f1": 0.6666666666666666,
+      "insufficient_data_f1": 0.6666666666666666,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 1,
+          "FAIL": 1,
+          "INSUFFICIENT_DATA": 3
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 2,
+          "INSUFFICIENT_DATA": 1
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.1111111111111111,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 0.39999999999999997,
+      "average_llm_calls": 1.0,
+      "average_retrieval_calls": 1.0,
+      "average_latency_seconds": 3.956905985995642
+    },
+    {
+      "system_name": "System D (Proposed Agentic RAG)",
+      "overall_accuracy": 0.5833333333333334,
+      "pass_f1": 0.5714285714285715,
+      "fail_f1": 0.5,
+      "insufficient_data_f1": 0.6153846153846153,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 2,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 3
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 1,
+          "INSUFFICIENT_DATA": 2
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 3.1666666666666665,
+      "average_retrieval_calls": 1.4166666666666667,
+      "average_latency_seconds": 93.09907292016335
+    }
+  ]
+}

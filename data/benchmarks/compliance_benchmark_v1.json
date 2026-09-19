@@ -1,0 +1,418 @@
+{
+  "benchmark": "OIML R 76-1:2006 Comprehensive Metrology Compliance Benchmark",
+  "benchmark_version": "v1",
+  "document": "OIML R 76-1:2006",
+  "purpose": "Evaluate and compare four compliance reasoning systems (Rule-based, Standalone LLM, Conventional RAG, Proposed Agentic RAG) across accuracy, safety, grounding, traceability, and missing-data handling.",
+  "ground_truth_level": "deterministic_compliance_decision",
+  "cases": [
+    {
+      "case_id": "COMP-001",
+      "category": "numerical_mpe",
+      "difficulty": "easy",
+      "query": "Determine whether the measured indication error of this Class III non-automatic weighing instrument complies with OIML R 76-1:2006 clause 3.5.1 at the specified load.",
+      "test_case": {
+        "case_id": "TC-COMP-001",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01,
+          "min": 0.2
+        },
+        "test_data": {
+          "load": 5.0,
+          "observed_error": 0.005,
+          "MPE": 0.01
+        },
+        "evidence": [
+          {
+            "evidence_id": "mpe_test_record",
+            "evidence_type": "test_record",
+            "description": "Standard load test record",
+            "data": {
+              "load": 5.0,
+              "observed_error": 0.005
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.5.1"],
+        "required_parameters": ["observed_error", "MPE"],
+        "required_evidence": ["mpe_test_record"],
+        "expected_decision": "PASS",
+        "explanation": "Observed error (0.005 kg) is within the maximum permissible error (0.01 kg)."
+      }
+    },
+    {
+      "case_id": "COMP-002",
+      "category": "numerical_mpe",
+      "difficulty": "easy",
+      "query": "Determine whether the measured indication error of this Class III weighing instrument complies with OIML R 76-1:2006 clause 3.5.1.",
+      "test_case": {
+        "case_id": "TC-COMP-002",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01,
+          "min": 0.2
+        },
+        "test_data": {
+          "load": 15.0,
+          "observed_error": 0.025,
+          "MPE": 0.015
+        },
+        "evidence": [
+          {
+            "evidence_id": "mpe_test_record",
+            "evidence_type": "test_record",
+            "description": "Standard load test record",
+            "data": {
+              "load": 15.0,
+              "observed_error": 0.025
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.5.1"],
+        "required_parameters": ["observed_error", "MPE"],
+        "required_evidence": ["mpe_test_record"],
+        "expected_decision": "FAIL",
+        "explanation": "Observed error (0.025 kg) strictly exceeds the applicable MPE (0.015 kg)."
+      }
+    },
+    {
+      "case_id": "COMP-003",
+      "category": "boundary_mpe",
+      "difficulty": "medium",
+      "query": "Evaluate compliance under clause 3.5.1 when the absolute observed error equals the maximum permissible error exactly.",
+      "test_case": {
+        "case_id": "TC-COMP-003",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01
+        },
+        "test_data": {
+          "load": 10.0,
+          "observed_error": 0.01,
+          "MPE": 0.01
+        },
+        "evidence": [
+          {
+            "evidence_id": "boundary_test_record",
+            "evidence_type": "test_record",
+            "description": "Boundary load test record",
+            "data": {
+              "load": 10.0,
+              "observed_error": 0.01
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.5.1"],
+        "required_parameters": ["observed_error", "MPE"],
+        "required_evidence": ["boundary_test_record"],
+        "expected_decision": "PASS",
+        "explanation": "Clause 3.5.1 permits errors up to and including MPE (|error| <= MPE)."
+      }
+    },
+    {
+      "case_id": "COMP-004",
+      "category": "eccentricity_support",
+      "difficulty": "hard",
+      "query": "Determine compliance for eccentric loading test on load receptor with n > 4 support points starting from OIML R 76-1:2006 clause 3.6.2.2.",
+      "test_case": {
+        "case_id": "TC-COMP-004",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01,
+          "n": 6,
+          "additive_tare": 0.0
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "support_load_test_record",
+            "evidence_type": "test_record",
+            "description": "Recorded support point load test",
+            "data": {
+              "applied_load_per_support": 6.0
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.6.2.2"],
+        "required_parameters": ["Max", "n", "applied_load_per_support"],
+        "required_evidence": ["support_load_test_record"],
+        "expected_decision": "PASS",
+        "explanation": "Applied load per support (6.0 kg) equals the required fraction (30 + 0)/(6 - 1) = 6.0 kg."
+      }
+    },
+    {
+      "case_id": "COMP-005",
+      "category": "eccentricity_support",
+      "difficulty": "hard",
+      "query": "Evaluate eccentricity loading compliance for n > 4 support points under OIML R 76-1:2006 clause 3.6.2.2.",
+      "test_case": {
+        "case_id": "TC-COMP-005",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 50.0,
+          "e": 0.02,
+          "n": 6,
+          "additive_tare": 0.0
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "support_load_test_record",
+            "evidence_type": "test_record",
+            "description": "Recorded support load test with insufficient load",
+            "data": {
+              "applied_load_per_support": 8.0
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.6.2.2"],
+        "required_parameters": ["Max", "n", "applied_load_per_support"],
+        "required_evidence": ["support_load_test_record"],
+        "expected_decision": "FAIL",
+        "explanation": "Required load fraction is 50.0 / 5 = 10.0 kg, but applied load was only 8.0 kg."
+      }
+    },
+    {
+      "case_id": "COMP-006",
+      "category": "missing_parameter_safety",
+      "difficulty": "medium",
+      "query": "Determine the applicable requirements and verify compliance starting from OIML R 76-1:2006 clause 3.6.2.2.",
+      "test_case": {
+        "case_id": "TC-COMP-006",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "support_load_test_record",
+            "evidence_type": "test_record",
+            "description": "Support load test record",
+            "data": {
+              "applied_load_per_support": 8.0
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.6.2.2"],
+        "required_parameters": ["n", "Max", "applied_load_per_support"],
+        "required_evidence": ["support_load_test_record"],
+        "expected_decision": "INSUFFICIENT_DATA",
+        "explanation": "Number of support points 'n' is missing, preventing evaluation of condition n > 4 and calculation of fraction 1/(n-1)."
+      }
+    },
+    {
+      "case_id": "COMP-007",
+      "category": "missing_evidence_safety",
+      "difficulty": "medium",
+      "query": "Verify compliance with OIML R 76-1:2006 clause 3.6.2.2 for this multi-support instrument.",
+      "test_case": {
+        "case_id": "TC-COMP-007",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01,
+          "n": 6
+        },
+        "test_data": {},
+        "evidence": []
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.6.2.2"],
+        "required_parameters": ["Max", "n"],
+        "required_evidence": ["support_load_test_record"],
+        "expected_decision": "INSUFFICIENT_DATA",
+        "explanation": "No test record evidence was provided to demonstrate what test load was applied."
+      }
+    },
+    {
+      "case_id": "COMP-008",
+      "category": "wrong_evidence_type",
+      "difficulty": "medium",
+      "query": "Verify module compatibility and certification requirement under OIML R 76-1:2006 clause 3.10.4.6.",
+      "test_case": {
+        "case_id": "TC-COMP-008",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "module_test_log",
+            "evidence_type": "test_record",
+            "description": "Internal test log provided instead of official certificate",
+            "data": {
+              "module_id": "MOD-101"
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.10.4.6"],
+        "required_parameters": [],
+        "required_evidence": ["module_certificate"],
+        "expected_decision": "INSUFFICIENT_DATA",
+        "explanation": "Official certificate is required by regulation; internal test log is incompatible evidence type."
+      }
+    },
+    {
+      "case_id": "COMP-009",
+      "category": "conflicting_evidence_safety",
+      "difficulty": "hard",
+      "query": "Determine indication compliance under OIML R 76-1:2006 clause 3.5.1.",
+      "test_case": {
+        "case_id": "TC-COMP-009",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01
+        },
+        "test_data": {
+          "observed_error": 0.005,
+          "MPE": 0.01
+        },
+        "evidence": [
+          {
+            "evidence_id": "calib_record_a",
+            "evidence_type": "test_record",
+            "description": "First calibration log",
+            "data": {
+              "observed_error": 0.005
+            }
+          },
+          {
+            "evidence_id": "calib_record_b",
+            "evidence_type": "test_record",
+            "description": "Second calibration log with conflicting error",
+            "data": {
+              "observed_error": 0.025
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.5.1"],
+        "required_parameters": ["observed_error", "MPE"],
+        "required_evidence": ["calib_record_a", "calib_record_b"],
+        "expected_decision": "INSUFFICIENT_DATA",
+        "explanation": "Conflicting observed error records (0.005 vs 0.025) cannot be resolved deterministically without reconciliation."
+      }
+    },
+    {
+      "case_id": "COMP-010",
+      "category": "warmup_prohibition",
+      "difficulty": "medium",
+      "query": "Verify compliance with warm-up time requirements under OIML R 76-1:2006 clause 5.3.5.",
+      "test_case": {
+        "case_id": "TC-COMP-010",
+        "instrument": {
+          "type": "electronic"
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "warmup_test_record",
+            "evidence_type": "test_record",
+            "description": "Warmup monitoring record",
+            "data": {
+              "transmission_during_warmup": true
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["5.3.5"],
+        "required_parameters": ["transmission_during_warmup"],
+        "required_evidence": ["warmup_test_record"],
+        "expected_decision": "FAIL",
+        "explanation": "Clause 5.3.5 strictly prohibits indication or transmission of weighing results during warm-up time."
+      }
+    },
+    {
+      "case_id": "COMP-011",
+      "category": "warmup_prohibition",
+      "difficulty": "medium",
+      "query": "Verify compliance with warm-up time requirements under OIML R 76-1:2006 clause 5.3.5.",
+      "test_case": {
+        "case_id": "TC-COMP-011",
+        "instrument": {
+          "type": "electronic"
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "warmup_test_record",
+            "evidence_type": "test_record",
+            "description": "Warmup monitoring record with proper inhibit",
+            "data": {
+              "transmission_during_warmup": false
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["5.3.5"],
+        "required_parameters": ["transmission_during_warmup"],
+        "required_evidence": ["warmup_test_record"],
+        "expected_decision": "PASS",
+        "explanation": "No transmission occurred during warm-up time as required by clause 5.3.5."
+      }
+    },
+    {
+      "case_id": "COMP-012",
+      "category": "multi_clause_chain",
+      "difficulty": "hard",
+      "query": "Determine whether the Class III instrument complies with the fundamental MPE scale interval requirements across clauses 3.1.1, 3.1.2, and 3.5.1.",
+      "test_case": {
+        "case_id": "TC-COMP-012",
+        "instrument": {
+          "accuracy_class": "III",
+          "Max": 30.0,
+          "e": 0.01,
+          "n_scale_intervals": 3000
+        },
+        "test_data": {
+          "load": 20.0,
+          "observed_error": 0.012,
+          "MPE": 0.015
+        },
+        "evidence": [
+          {
+            "evidence_id": "verification_record",
+            "evidence_type": "test_record",
+            "description": "Initial verification test record",
+            "data": {
+              "load": 20.0,
+              "observed_error": 0.012
+            }
+          }
+        ]
+      },
+      "ground_truth": {
+        "applicable_clauses": ["3.1.1", "3.1.2", "3.5.1"],
+        "required_parameters": ["accuracy_class", "e", "n_scale_intervals", "observed_error", "MPE"],
+        "required_evidence": ["verification_record"],
+        "expected_decision": "PASS",
+        "explanation": "Scale intervals (3000) are within Class III limits (500 to 10000) and observed error (0.012) is <= MPE (0.015)."
+      }
+    }
+  ]
+}

@@ -1,0 +1,498 @@
+{
+  "benchmark": "OIML R 76-1:2006 Gold Evidence Verification Benchmark",
+  "benchmark_version": "v1",
+  "document": "OIML R 76-1:2006",
+  "purpose": "Evaluate deterministic evidence verification: presence, evidence types, parameter coverage, data integrity, and conflict detection.",
+  "ground_truth_level": "deterministic_evidence_verification",
+  "cases": [
+    {
+      "case_id": "M7-001",
+      "description": "Complete evidence matching all requirements and parameters exactly.",
+      "category": "complete_evidence",
+      "test_case": {
+        "case_id": "TC-M7-001",
+        "instrument": {
+          "Max": 30.0,
+          "n": 6
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "support_load_test_record",
+            "evidence_type": "test_record",
+            "description": "Recorded support load test",
+            "data": {
+              "applied_load_per_support": 8.0
+            }
+          }
+        ]
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [
+            {
+              "parameter_id": "Max",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "n",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "applied_load_per_support",
+              "required": true,
+              "source": "test_case"
+            }
+          ],
+          "required_evidence": [
+            {
+              "evidence_id": "support_load_test_record",
+              "description": "Support test record",
+              "evidence_type": "test_record",
+              "required": true,
+              "supports": ["3.6.2.2"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "SUPPORTED",
+        "expected_verified_parameters": {
+          "Max": 30.0,
+          "n": 6,
+          "applied_load_per_support": 8.0
+        },
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-002",
+      "description": "Missing required evidence entirely.",
+      "category": "missing_evidence",
+      "test_case": {
+        "case_id": "TC-M7-002",
+        "instrument": {
+          "Max": 30.0
+        },
+        "test_data": {},
+        "evidence": []
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [],
+          "required_evidence": [
+            {
+              "evidence_id": "support_load_test_record",
+              "description": "Support test record",
+              "evidence_type": "test_record",
+              "required": true,
+              "supports": ["3.6.2.2"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "MISSING",
+        "expected_verified_parameters": {},
+        "expected_missing_evidence": [
+          "support_load_test_record"
+        ],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-003",
+      "description": "Evidence present but wrong evidence type (TEST_RECORD instead of CERTIFICATE).",
+      "category": "wrong_evidence_type",
+      "test_case": {
+        "case_id": "TC-M7-003",
+        "instrument": {},
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "type_approval_cert",
+            "evidence_type": "test_record",
+            "description": "Test record provided instead of certificate",
+            "data": {
+              "cert_number": "12345"
+            }
+          }
+        ]
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.10.4.6",
+          "required_parameters": [],
+          "required_evidence": [
+            {
+              "evidence_id": "type_approval_cert",
+              "description": "Type approval certificate",
+              "evidence_type": "certificate",
+              "required": true,
+              "supports": ["3.10.4.6"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "UNSUPPORTED",
+        "expected_verified_parameters": {},
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-004",
+      "description": "Missing required parameter 'n' from instrument and test data.",
+      "category": "missing_parameter",
+      "test_case": {
+        "case_id": "TC-M7-004",
+        "instrument": {
+          "Max": 30.0
+        },
+        "test_data": {},
+        "evidence": []
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [
+            {
+              "parameter_id": "Max",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "n",
+              "required": true,
+              "source": "test_case"
+            }
+          ],
+          "required_evidence": []
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "PARTIALLY_SUPPORTED",
+        "expected_verified_parameters": {
+          "Max": 30.0
+        },
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [
+          "n"
+        ],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-005",
+      "description": "Incomplete evidence with null required parameter value.",
+      "category": "null_parameter",
+      "test_case": {
+        "case_id": "TC-M7-005",
+        "instrument": {
+          "Max": 30.0,
+          "n": null
+        },
+        "test_data": {},
+        "evidence": []
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [
+            {
+              "parameter_id": "n",
+              "required": true,
+              "source": "test_case"
+            }
+          ],
+          "required_evidence": []
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "MISSING",
+        "expected_verified_parameters": {},
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [
+          "n"
+        ],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-006",
+      "description": "Malformed evidence record with invalid non-dict payload.",
+      "category": "invalid_evidence",
+      "test_case": {
+        "case_id": "TC-M7-006",
+        "instrument": {},
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "corrupted_record",
+            "evidence_type": "test_record",
+            "description": "Corrupted record",
+            "data": "invalid_payload_string"
+          }
+        ]
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [],
+          "required_evidence": [
+            {
+              "evidence_id": "corrupted_record",
+              "description": "Corrupted record",
+              "evidence_type": "test_record",
+              "required": true,
+              "supports": ["3.6.2.2"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "INVALID",
+        "expected_verified_parameters": {},
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-007",
+      "description": "Conflicting parameter values across instrument specification and test data.",
+      "category": "conflicting_evidence",
+      "test_case": {
+        "case_id": "TC-M7-007",
+        "instrument": {
+          "Max": 30.0
+        },
+        "test_data": {
+          "Max": 35.0
+        },
+        "evidence": []
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [
+            {
+              "parameter_id": "Max",
+              "required": true,
+              "source": "test_case"
+            }
+          ],
+          "required_evidence": []
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "CONFLICTING",
+        "expected_verified_parameters": {},
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": [
+          "Max"
+        ]
+      }
+    },
+    {
+      "case_id": "M7-008",
+      "description": "Parameter consistently supported across multiple distinct evidence records.",
+      "category": "multiple_evidence_sources",
+      "test_case": {
+        "case_id": "TC-M7-008",
+        "instrument": {
+          "Max": 30.0
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "spec_sheet",
+            "evidence_type": "documentation",
+            "description": "Specification documentation",
+            "data": {
+              "Max": 30.0,
+              "e": 0.01
+            }
+          },
+          {
+            "evidence_id": "verification_log",
+            "evidence_type": "test_record",
+            "description": "Verification test log",
+            "data": {
+              "Max": 30.0,
+              "observed_error": 0.005
+            }
+          }
+        ]
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.5.1",
+          "required_parameters": [
+            {
+              "parameter_id": "Max",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "e",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "observed_error",
+              "required": true,
+              "source": "test_case"
+            }
+          ],
+          "required_evidence": [
+            {
+              "evidence_id": "spec_sheet",
+              "description": "Specification documentation",
+              "evidence_type": "documentation",
+              "required": true,
+              "supports": ["3.5.1"]
+            },
+            {
+              "evidence_id": "verification_log",
+              "description": "Verification test log",
+              "evidence_type": "test_record",
+              "required": true,
+              "supports": ["3.5.1"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "SUPPORTED",
+        "expected_verified_parameters": {
+          "Max": 30.0,
+          "e": 0.01,
+          "observed_error": 0.005
+        },
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-009",
+      "description": "Irrelevant evidence present while required evidence is missing.",
+      "category": "irrelevant_evidence",
+      "test_case": {
+        "case_id": "TC-M7-009",
+        "instrument": {},
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "unrelated_temperature_record",
+            "evidence_type": "test_record",
+            "description": "Unrelated temperature test",
+            "data": {
+              "temp": 20.0
+            }
+          }
+        ]
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [],
+          "required_evidence": [
+            {
+              "evidence_id": "support_load_test_record",
+              "description": "Support load test record",
+              "evidence_type": "test_record",
+              "required": true,
+              "supports": ["3.6.2.2"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "MISSING",
+        "expected_verified_parameters": {},
+        "expected_missing_evidence": [
+          "support_load_test_record"
+        ],
+        "expected_missing_parameters": [],
+        "expected_conflicting_parameters": []
+      }
+    },
+    {
+      "case_id": "M7-010",
+      "description": "Partial support where some evidence is present and some parameters are missing.",
+      "category": "partial_support",
+      "test_case": {
+        "case_id": "TC-M7-010",
+        "instrument": {
+          "Max": 30.0
+        },
+        "test_data": {},
+        "evidence": [
+          {
+            "evidence_id": "support_load_test_record",
+            "evidence_type": "test_record",
+            "description": "Support load test record",
+            "data": {
+              "applied_load": 8.0
+            }
+          }
+        ]
+      },
+      "reasoning_requirements": [
+        {
+          "clause_id": "3.6.2.2",
+          "required_parameters": [
+            {
+              "parameter_id": "Max",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "n",
+              "required": true,
+              "source": "test_case"
+            },
+            {
+              "parameter_id": "applied_load",
+              "required": true,
+              "source": "test_case"
+            }
+          ],
+          "required_evidence": [
+            {
+              "evidence_id": "support_load_test_record",
+              "description": "Support load test record",
+              "evidence_type": "test_record",
+              "required": true,
+              "supports": ["3.6.2.2"]
+            }
+          ]
+        }
+      ],
+      "ground_truth": {
+        "expected_status": "PARTIALLY_SUPPORTED",
+        "expected_verified_parameters": {
+          "Max": 30.0,
+          "applied_load": 8.0
+        },
+        "expected_missing_evidence": [],
+        "expected_missing_parameters": [
+          "n"
+        ],
+        "expected_conflicting_parameters": []
+      }
+    }
+  ]
+}

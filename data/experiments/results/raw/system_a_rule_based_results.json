@@ -1,0 +1,217 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 0.0007594999915454537,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-002",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 0.00022087499382905662,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-003",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 0.0001971669844351709,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-004",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "Max",
+      "n",
+      "applied_load_per_support"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 7.97079992480576e-05,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-005",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "Max",
+      "n",
+      "applied_load_per_support"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 4.6959001338109374e-05,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-006",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "Max",
+      "n",
+      "applied_load_per_support"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 2.204100019298494e-05,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-007",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "Max",
+      "n",
+      "applied_load_per_support"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 8.612501551397145e-05,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-008",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.10.4.6"
+    ],
+    "identified_parameters": [],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 5.1042006816715e-05,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-009",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 3.270799061283469e-05,
+    "expected_decision": "INSUFFICIENT_DATA"
+  },
+  {
+    "case_id": "COMP-010",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "FAIL",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 6.395799573510885e-05,
+    "expected_decision": "FAIL"
+  },
+  {
+    "case_id": "COMP-011",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "5.3.5"
+    ],
+    "identified_parameters": [
+      "transmission_during_warmup"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 3.1333998776972294e-05,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-012",
+    "system_id": "system_a_rule_based",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 0,
+    "retrieval_calls": 0,
+    "latency_seconds": 0.00011741701746359468,
+    "expected_decision": "PASS"
+  }
+]

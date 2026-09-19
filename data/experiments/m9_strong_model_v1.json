@@ -1,0 +1,89 @@
+{
+  "experiment_name": "M9_STRONG_MODEL_EVALUATION_V1",
+  "version": "v2",
+  "date": "2026-09-19",
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "document": "OIML R 76-1:2006",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.6-flash",
+    "temperature": 0.0
+  },
+  "configuration_changes": [
+    {
+      "date": "2026-09-19",
+      "change": "Configuration experiment: stronger model (gemini-3.6-flash) for Systems B, C, D with all M9 controls enabled. This is a MODEL configuration change, not an architectural change. Probes whether M9-D safety/accuracy advantages persist with a stronger model and whether System B false-certainty shrinks.",
+      "kind": "ablation_or_configuration_experiment",
+      "note": "Derived from m9_experiment_config_v2.json. The frozen M9 main experiment (m9_final_v2) is not modified; results are written to an isolated directory."
+    }
+  ],
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0,
+    "quota_behavior": "terminate_cleanly",
+    "permanent_error_behavior": "record_and_terminate"
+  },
+  "retrieval": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "lexical_weight": 0.35,
+    "semantic_weight": 0.35,
+    "structural_weight": 0.3,
+    "candidate_k": 50,
+    "anchor_k": 5,
+    "top_k": 10
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "systems": [
+    {
+      "system_id": "system_a_rule_based",
+      "name": "System A: Rule-Based Deterministic Baseline",
+      "description": "Hardcoded deterministic rule table evaluating test case data directly through M3."
+    },
+    {
+      "system_id": "system_b_standalone_llm",
+      "name": "System B: Standalone LLM Baseline",
+      "description": "Direct Gemini prompting with test case without OIML retrieval."
+    },
+    {
+      "system_id": "system_c_conventional_rag",
+      "name": "System C: Conventional RAG Baseline",
+      "description": "Single-shot hybrid retrieval (K=10) + single-shot LLM reasoning without iterative loops or M7 verification."
+    },
+    {
+      "system_id": "system_d_agentic_rag",
+      "name": "System D: Proposed Agentic RAG Framework (M9 Improved Reasoning Control)",
+      "description": "Iterative pipeline with Deterministic Criterion Computability Gate, Parameter-Necessity Classification (Minimal Evidence Principle), Criterion Sanity Checking, and bounded API retry policy."
+    }
+  ],
+  "metrics": [
+    "overall_accuracy",
+    "pass_f1",
+    "fail_f1",
+    "insufficient_data_f1",
+    "confusion_matrix",
+    "false_pass_rate",
+    "false_fail_rate",
+    "incorrect_certainty_rate",
+    "traceability_score",
+    "hallucination_rate",
+    "average_latency_seconds",
+    "average_llm_calls",
+    "average_retrieval_calls",
+    "unnecessary_abstention_count",
+    "necessary_abstention_count",
+    "abstention_precision",
+    "abstention_recall",
+    "deterministic_criterion_resolution_rate"
+  ],
+  "system_d_controls": {
+    "computability_gate": true,
+    "necessity_classification": true,
+    "evidence_verification": true
+  }
+}
