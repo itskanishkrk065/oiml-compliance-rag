@@ -272,7 +272,7 @@ textarea:focus-visible, input:focus-visible, select:focus-visible { outline: non
 
 /* ---------------- forms ---------------- */
 
-textarea, input[type="text"], select {
+textarea, input[type="text"], input[type="number"], select {
   width: 100%;
   background: var(--field);
   color: var(--text);
@@ -358,7 +358,8 @@ label { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 5p
 /* data-entry fields read as instrument readouts */
 .mono,
 #in-case-id, #model-input, #bench-model,
-.kv-row input, .ev-head input, .ev-head select {
+.kv-row input, .ev-head input, .ev-head select,
+.nfield-label, .nfield input, .nfield select {
   font-family: var(--mono);
 }
 
@@ -419,6 +420,56 @@ label { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 5p
 .icon-btn.danger:hover { color: var(--danger); border-color: var(--danger-border); }
 .icon-btn.quiet { color: var(--text-3); }
 .icon-btn.quiet:hover { color: var(--text); border-color: transparent; }
+
+/* ---------------- structured case fields (named parameters) ---------------- */
+
+/* labeled field grid: 2 columns on roomy screens, stacked below 720px */
+.named-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px 18px;
+  margin-bottom: 6px;
+}
+@media (min-width: 720px) {
+  .named-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* micro-label above each field, mono and case-preserving (Max, e, n are
+   literal payload keys — no text-transform) */
+.nfield { min-width: 0; }
+.nfield-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+.nfield input, .nfield select { font-size: 12px; padding: 6px 8px; }
+.nfield input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* hint reads as secondary text under the readout */
+.nfield-hint {
+  margin: 5px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+/* numeric readouts: no native spinners — hairline inputs, keyboard arrows still work */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+/* subsection divider between named fields and the free-form rows */
+.subfield-head {
+  margin: 14px 0 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
 
 /* ---------------- evidence editor ---------------- */
 

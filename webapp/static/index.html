@@ -174,12 +174,77 @@
 
         <div class="card">
           <div class="card-head"><h3>Instrument parameters</h3></div>
+          <div class="named-grid" id="instrument-fields">
+            <div class="nfield">
+              <label class="nfield-label" for="nf-instrument_type">instrument_type</label>
+              <select id="nf-instrument_type" data-named="instrument_type" data-default="non_automatic_weighing_instrument">
+                <option value="non_automatic_weighing_instrument" selected>non_automatic_weighing_instrument</option>
+                <option value="automatic_weighing_instrument">automatic_weighing_instrument</option>
+                <option value="other">other</option>
+              </select>
+              <p class="nfield-hint">Instrument classification</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-accuracy_class">accuracy_class</label>
+              <select id="nf-accuracy_class" data-named="accuracy_class" data-default="III">
+                <option value="I">I</option>
+                <option value="II">II</option>
+                <option value="III" selected>III</option>
+                <option value="IIII">IIII</option>
+              </select>
+              <p class="nfield-hint">OIML accuracy class</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-Max">Max</label>
+              <input id="nf-Max" data-named="Max" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Maximum capacity (kg)</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-e">e</label>
+              <input id="nf-e" data-named="e" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Verification scale interval</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-n">n</label>
+              <input id="nf-n" data-named="n" type="number" step="1" inputmode="numeric" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Number of support points (load receptor)</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-maximum_additive_tare_effect">maximum_additive_tare_effect</label>
+              <input id="nf-maximum_additive_tare_effect" data-named="maximum_additive_tare_effect" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Defaults to 0 when empty</p>
+            </div>
+          </div>
+          <p class="subfield-head">Additional instrument parameters</p>
           <div class="kv" id="kv-instrument"></div>
           <button class="link-add add-kv" data-kv="instrument" type="button">+ add parameter</button>
         </div>
 
         <div class="card">
           <div class="card-head"><h3>Test data</h3></div>
+          <div class="named-grid" id="testdata-fields">
+            <div class="nfield">
+              <label class="nfield-label" for="nf-load">load</label>
+              <input id="nf-load" data-named="load" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Applied test load</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-observed_error">observed_error</label>
+              <input id="nf-observed_error" data-named="observed_error" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Observed error of indication</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-MPE">MPE</label>
+              <input id="nf-MPE" data-named="MPE" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Maximum permissible error</p>
+            </div>
+            <div class="nfield">
+              <label class="nfield-label" for="nf-applied_load_per_support">applied_load_per_support</label>
+              <input id="nf-applied_load_per_support" data-named="applied_load_per_support" type="number" step="any" inputmode="decimal" placeholder="—" autocomplete="off">
+              <p class="nfield-hint">Load per support point (eccentricity test)</p>
+            </div>
+          </div>
+          <p class="subfield-head">Additional test data</p>
           <div class="kv" id="kv-testdata"></div>
           <button class="link-add add-kv" data-kv="testdata" type="button">+ add measurement</button>
         </div>

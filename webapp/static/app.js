@@ -522,26 +522,137 @@ function readEvidence() {
 
 /* ---------------- case (de)serialization ---------------- */
 
-function collectCase() {
-  const query = $("#in-query").value.trim();
-  const caseId = $("#in-case-id").value.trim() || "CASE-CUSTOM";
+/* ==== pure case serialization (no DOM access) ========================
+   buildCasePayload(form) turns a plain snapshot of the editor —
+
+     { query, caseId,
+       instrument: { named: { instrument_type, accuracy_class, Max, e, n,
+                              maximum_additive_tare_effect }, extra: {…} },
+       testData:   { named: { load, observed_error, MPE,
+                              applied_load_per_support },   extra: {…} },
+       evidence: [ … ] }
+
+   into the case object posted to /api/evaluate. Rules:
+   · a named key ships only when its field holds a non-empty value
+     (maximum_additive_tare_effect empty → omitted, never zero-filled);
+   · instrument_type / accuracy_class always ship (selects have defaults);
+   · numeric fields serialize as numbers, not strings;
+   · additional-parameter rows merge on top; rows with an empty value are
+     skipped, and string values are acceptable there.
+   The block is delimited so the exact helper can be exercised in-process
+   (node) and mirrors what the DOM glue below collects. */
+
+const CASE_SELECT_DEFAULTS = {
+  instrument_type: "non_automatic_weighing_instrument",
+  accuracy_class: "III",
+};
+
+function coerceNamedValue(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : raw; // "III" stays a string, "0.01" becomes 0.01
+}
+
+function mergeSection(section, defaults = {}) {
+  const named = (section && section.named) || {};
+  const extra = (section && section.extra) || {};
+  const out = {};
+  const keys = new Set([...Object.keys(defaults), ...Object.keys(named)]);
+  for (const key of keys) {
+    const own = named[key] == null ? "" : String(named[key]).trim();
+    const fallback = defaults[key] == null ? "" : String(defaults[key]).trim();
+    const value = own !== "" ? own : fallback;
+    if (value === "") continue;
+    out[key] = coerceNamedValue(value);
+  }
+  for (const [key, value] of Object.entries(extra)) {
+    if (value === "" || value == null) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
+function buildCasePayload(form) {
+  const query = String((form && form.query) ?? "").trim();
+  const caseId = String((form && form.caseId) ?? "").trim() || "CASE-CUSTOM";
   return {
     case_id: caseId,
     query,
     test_case: {
       case_id: caseId,
-      instrument: readKv($("#kv-instrument")),
-      test_data: readKv($("#kv-testdata")),
-      evidence: readEvidence(),
+      instrument: mergeSection(form && form.instrument, CASE_SELECT_DEFAULTS),
+      test_data: mergeSection(form && form.testData),
+      evidence: form && Array.isArray(form.evidence) ? form.evidence : [],
     },
   };
+}
+
+/* exposed for console debugging (window) and in-process tests (node) */
+if (typeof window !== "undefined") window.buildCasePayload = buildCasePayload;
+if (typeof module !== "undefined" && module.exports) module.exports = { buildCasePayload };
+/* ==== end pure case serialization ==== */
+
+/* named-field grid → {key: rawStringValue} (selects always carry a value) */
+function readNamedValues(grid) {
+  const out = {};
+  if (!grid) return out;
+  for (const ctl of grid.querySelectorAll("[data-named]")) {
+    out[ctl.dataset.named] = ctl.value;
+  }
+  return out;
+}
+
+function readForm() {
+  return {
+    query: $("#in-query").value,
+    caseId: $("#in-case-id").value,
+    instrument: {
+      named: readNamedValues($("#instrument-fields")),
+      extra: readKv($("#kv-instrument")),
+    },
+    testData: {
+      named: readNamedValues($("#testdata-fields")),
+      extra: readKv($("#kv-testdata")),
+    },
+    evidence: readEvidence(),
+  };
+}
+
+function collectCase() {
+  return buildCasePayload(readForm());
+}
+
+/* Populate the named-field grid from a case dict. Every field is reset
+   first, so loading a second case never leaves stale values behind.
+   Returns the keys NOT covered by named fields (plus any select value
+   outside its option list) for the additional-parameters rows. */
+function loadNamedFields(grid, obj = {}) {
+  const known = new Set();
+  const extras = {};
+  if (!grid) return extras;
+  for (const ctl of grid.querySelectorAll("[data-named]")) {
+    const key = ctl.dataset.named;
+    known.add(key);
+    const value = obj ? obj[key] : undefined;
+    if (ctl.tagName === "SELECT") {
+      const wanted = value == null ? "" : String(value);
+      const hasOption = wanted !== "" && Array.from(ctl.options).some((o) => o.value === wanted);
+      ctl.value = hasOption ? wanted : (ctl.dataset.default || ctl.value);
+      if (!hasOption && wanted !== "") extras[key] = value;
+    } else {
+      ctl.value = value == null ? "" : String(value);
+    }
+  }
+  for (const [key, value] of Object.entries(obj ?? {})) {
+    if (!known.has(key)) extras[key] = value;
+  }
+  return extras;
 }
 
 function loadCaseIntoEditor(caseObj, { keepCaseId = false } = {}) {
   $("#in-query").value = caseObj.query ?? "";
   const tc = caseObj.test_case ?? {};
-  loadKv($("#kv-instrument"), tc.instrument ?? {});
-  loadKv($("#kv-testdata"), tc.test_data ?? {});
+  loadKv($("#kv-instrument"), loadNamedFields($("#instrument-fields"), tc.instrument ?? {}));
+  loadKv($("#kv-testdata"), loadNamedFields($("#testdata-fields"), tc.test_data ?? {}));
   $("#evidence-list").innerHTML = "";
   for (const ev of tc.evidence ?? []) $("#evidence-list").append(evidenceCard(ev));
   if ((tc.evidence ?? []).length === 0) $("#evidence-list").append(evidenceCard());
