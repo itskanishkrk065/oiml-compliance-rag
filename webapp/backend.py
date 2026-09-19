@@ -41,7 +41,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -57,7 +57,7 @@ from scripts.run_m9_experimental_evaluation import (  # noqa: E402
     compute_m9_extended_metrics,
 )
 from evaluation.compliance_metrics import evaluate_system_results  # noqa: E402
-from webapp import auth, db, keys  # noqa: E402
+from webapp import auth, db, keys, models  # noqa: E402
 
 # --------------------------------------------------------------------------
 # Configuration / storage locations
@@ -1235,6 +1235,25 @@ def keys_delete_payload(
 
 
 # --------------------------------------------------------------------------
+# Model-listing API payload builder (pure — thin wrapper over webapp.models)
+# --------------------------------------------------------------------------
+
+
+def models_listing_payload(
+    user: dict[str, Any] | None, provider: Any, refresh: bool = False
+) -> dict[str, Any]:
+    """``{"ok": True, provider, models, default, source}`` or a friendly
+    error dict carrying an HTTP ``status`` (never keys / tracebacks)."""
+
+    try:
+        core = models.list_models(provider, user=user, refresh=refresh)
+    except models.ModelsError as exc:
+        return {"ok": False, "error": str(exc), "status": exc.status}
+    core["default"] = default_model_for(provider)
+    return core
+
+
+# --------------------------------------------------------------------------
 # HTTP layer (thin handlers only)
 # --------------------------------------------------------------------------
 
@@ -1391,6 +1410,15 @@ class ApiHandler(BaseHTTPRequestHandler):
                     self._send_error_json(payload["error"], payload["status"])
                 else:
                     self._send_json(payload)
+            elif path == "/api/models":
+                query = parse_qs(urlparse(self.path).query)
+                provider = (query.get("provider") or [""])[0]
+                refresh = (query.get("refresh") or [""])[0] in ("1", "true")
+                payload = models_listing_payload(
+                    self._auth_user(), provider, refresh
+                )
+                status = payload.pop("status", 200)
+                self._send_json(payload, status=status)
             else:
                 self._send_error_json(f"Unknown endpoint: {path}", 404)
         except WebAppError as exc:

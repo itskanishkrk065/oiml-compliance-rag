@@ -33,7 +33,8 @@ function el(tag, attrs = {}, ...children) {
     else if (k === "text") node.textContent = v;
     else if (k === "html") node.innerHTML = v;
     else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-    else node.setAttribute(k, v);
+    else if (v === true) node.setAttribute(k, ""); // boolean attrs: presence = on
+    else if (v !== false) node.setAttribute(k, v); // false → attribute omitted
   }
   for (const child of children) {
     if (child == null) continue;
@@ -43,12 +44,20 @@ function el(tag, attrs = {}, ...children) {
 }
 
 function toast(message, kind = "error") {
-  const box = el("div", { class: `toast ${kind}`, role: "status" }, el("div", { text: message }));
+  let box = null;
+  const dismiss = () => {
+    if (box && !box.isConnected) return;
+    if (box) box.classList.add("leaving");
+    setTimeout(() => { if (box) box.remove(); }, 300);
+  };
+  const close = el("button", {
+    class: "toast-close", type: "button", "aria-label": "Dismiss notification",
+    title: "Dismiss", text: "×", onclick: dismiss,
+  });
+  box = el("div", { class: `toast ${kind}`, role: "status" },
+    el("div", { class: "toast-msg", text: message }), close);
   $("#toasts").append(box);
-  setTimeout(() => {
-    box.classList.add("leaving");
-    setTimeout(() => box.remove(), 300);
-  }, 6000);
+  setTimeout(dismiss, 6000);
 }
 
 async function apiMeta(path, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
@@ -117,6 +126,7 @@ const state = {
   runCases: [],
   storage: { cases: null, runs: null },
   filters: { library: "", history: "" },
+  modelFetch: { eval: 0, bench: 0 },
   auth: {
     authenticated: false,
     email: null,
@@ -231,11 +241,27 @@ $("#auth-area").addEventListener("click", async (ev) => {
     state.auth.authenticated = false;
     state.auth.email = null;
     state.auth.guest = false;
+    state.auth.storage = "local";
     state.keys = { auth: false, loaded: true, entries: [] };
+    // Clear console state: no stale library/run caches, no stale models.
+    state.libraryCases = [];
+    state.runCases = [];
+    state.storage = { cases: null, runs: null };
+    state.filters = { library: "", history: "" };
+    if ($("#library-search")) $("#library-search").value = "";
+    if ($("#history-search")) $("#history-search").value = "";
+    const libBody = $("#library-table tbody");
+    if (libBody) libBody.innerHTML = "";
+    const runsBody = $("#runs-table tbody");
+    if (runsBody) runsBody.innerHTML = "";
+    if ($("#library-count")) $("#library-count").textContent = "—";
+    if ($("#history-count")) $("#history-count").textContent = "—";
+    clearModelOptions();
     try { sessionStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
     applyRoute();
     renderSettings();
-    updateProviderHints();
+    // Availability + model lists are per-user: refetch for the guest view.
+    document.dispatchEvent(new CustomEvent("oiml:keys-changed"));
     toast("Signed out.", "success");
   } else if (btn.id === "btn-exit-guest") {
     state.auth.guest = false;
@@ -408,6 +434,8 @@ $("#auth-form").addEventListener("submit", async (ev) => {
     applyRoute();
     await loadKeys();
     updateProviderHints();
+    // Availability + model lists change with the account: refetch now.
+    document.dispatchEvent(new CustomEvent("oiml:keys-changed"));
     toast(authMode === "signup" ? "Account created — welcome." : "Signed in.", "success");
   } catch (err) {
     showAuthError(err.message);
@@ -754,6 +782,7 @@ async function saveProviderKey(pid, input, btn) {
     await loadKeys();
     renderSettings();
     updateProviderHints();
+    document.dispatchEvent(new CustomEvent("oiml:keys-changed"));
     toast(`Key saved for ${pid} — ${resp.masked}.`, "success");
   } catch (err) {
     toast(err.message);
@@ -769,6 +798,7 @@ async function removeProviderKey(pid, btn) {
     await loadKeys();
     renderSettings();
     updateProviderHints();
+    document.dispatchEvent(new CustomEvent("oiml:keys-changed"));
     toast(`Key removed for ${pid} — falling back to the server environment (if set).`, "success");
   } catch (err) {
     toast(err.message);
@@ -807,41 +837,113 @@ function fillProviderSelect(sel, hintEl) {
   if (hintEl) hintEl.textContent = providerHintText(sel.value);
 }
 
-function bindModelToProvider(providerSel, modelInput) {
-  const apply = () => {
-    const p = state.providers.find((x) => x.id === providerSel.value);
-    if (p) modelInput.value = p.default_model || "";
-    providerSel.dispatchEvent(new Event("providerchange"));
-  };
-  providerSel.addEventListener("change", apply);
-  apply();
+/* ---- model discovery: input + datalist per run panel -----------------
+   The fetch only fills the dropdown, the placeholder and a quiet
+   status line — evaluation is never blocked by it. */
+const MODEL_CONTROLS = {
+  eval: { sel: "#provider-select", input: "#model-input", list: "#model-options-eval", status: "#eval-model-status" },
+  bench: { sel: "#bench-provider", input: "#bench-model", list: "#model-options-bench", status: "#bench-model-status" },
+};
+
+function clearModelOptions() {
+  for (const which of Object.keys(MODEL_CONTROLS)) {
+    const ctl = MODEL_CONTROLS[which];
+    const list = $(ctl.list);
+    const status = $(ctl.status);
+    if (list) list.innerHTML = "";
+    if (status) { status.textContent = ""; status.title = ""; status.classList.remove("loading"); }
+  }
+}
+
+async function refreshModels(which) {
+  const ctl = MODEL_CONTROLS[which];
+  const sel = $(ctl.sel);
+  const input = $(ctl.input);
+  const list = $(ctl.list);
+  const status = $(ctl.status);
+  if (!sel || !input || !list || !status) return;
+  const provider = sel.value || "stub";
+  const token = ++state.modelFetch[which];
+  list.innerHTML = ""; // drop the previous provider's options immediately
+  status.textContent = "loading models…";
+  status.title = "";
+  status.classList.add("loading");
+  try {
+    const resp = await api(`/api/models?provider=${encodeURIComponent(provider)}`, {}, 20000);
+    if (token !== state.modelFetch[which]) return; // superseded by a newer request
+    for (const m of resp.models || []) list.append(el("option", { value: m }));
+    if (!input.value.trim() && resp.default) input.placeholder = resp.default;
+    status.textContent = "";
+    status.classList.remove("loading");
+  } catch (err) {
+    if (token !== state.modelFetch[which]) return;
+    status.textContent = "type a model id manually";
+    status.title = err.message;
+    status.classList.remove("loading");
+  }
+}
+
+function onProviderSelectionChanged(which) {
+  const ctl = MODEL_CONTROLS[which];
+  const sel = $(ctl.sel);
+  const input = $(ctl.input);
+  if (!sel || !input) return;
+  // Never keep a model id from the previous provider in the input.
+  const p = state.providers.find((x) => x.id === sel.value);
+  input.value = (p && p.default_model) || "";
+  updateProviderHints();
+  refreshModels(which);
+}
+
+/* Rebuild one provider select, preserving the current selection when it
+   is still valid+available and falling back to the preferred default. */
+function syncProviderSelect(which) {
+  const ctl = MODEL_CONTROLS[which];
+  const sel = $(ctl.sel);
+  if (!sel) return;
+  const previous = sel.value;
+  fillProviderSelect(sel, $(which === "eval" ? "#provider-hint" : "#bench-provider-hint"));
+  let next = null;
+  if (previous && state.providers.some((p) => p.id === previous && p.available)) {
+    next = previous;
+  } else {
+    const preferred = state.providers.find((p) => p.id === state.defaults.provider && p.available);
+    next = (preferred && preferred.id)
+      || ((state.providers.find((p) => p.available) || {}).id)
+      || "";
+  }
+  sel.value = next;
+  if (next !== previous) onProviderSelectionChanged(which);
+}
+
+function renderProviderControls() {
+  syncProviderSelect("eval");
+  syncProviderSelect("bench");
+  updateProviderHints();
+}
+
+for (const which of Object.keys(MODEL_CONTROLS)) {
+  const selEl = $(MODEL_CONTROLS[which].sel);
+  if (selEl) selEl.addEventListener("change", () => onProviderSelectionChanged(which));
+}
+
+function applyHealth(h) {
+  state.providers = Array.isArray(h.providers) ? h.providers : [];
+  state.defaults = h.defaults || { provider: "stub", model: "" };
+  renderProviderControls();
+  const units = $("#stat-units");
+  if (units) units.textContent = Number(h.corpus_units).toLocaleString("en-US");
+  if (h.db) state.auth.dbDown = h.db.storage_mode !== "cloud";
+  syncAuthModal();
 }
 
 async function initHealth() {
   try {
     const h = await api("/api/health", {}, 120000);
-    state.providers = h.providers;
-    state.defaults = h.defaults;
-
-    fillProviderSelect($("#provider-select"), $("#provider-hint"));
-    $("#provider-select").value = h.defaults.provider;
-    bindModelToProvider($("#provider-select"), $("#model-input"));
-    $("#model-input").value = h.defaults.model;
-
-    const benchSel = $("#bench-provider");
-    fillProviderSelect(benchSel, $("#bench-provider-hint"));
-    benchSel.value = h.defaults.provider;
-    bindModelToProvider(benchSel, $("#bench-model"));
-
+    applyHealth(h);
     $("#health-pill").innerHTML = "";
     $("#health-pill").append(el("span", { class: "dot dot-green" }), el("span", { text: "Backend online" }));
     $("#corpus-note").textContent = `corpus: ${h.corpus_units} units · OIML R 76-1:2006`;
-
-    // Landing stats strip (runtime corpus size; the rest are frozen facts).
-    const units = $("#stat-units");
-    if (units) units.textContent = Number(h.corpus_units).toLocaleString("en-US");
-    if (h.db) state.auth.dbDown = h.db.storage_mode !== "cloud";
-    syncAuthModal();
   } catch (err) {
     $("#health-pill").innerHTML = "";
     $("#health-pill").append(el("span", { class: "dot dot-red" }), el("span", { text: "Backend offline" }));
@@ -849,8 +951,17 @@ async function initHealth() {
   }
 }
 
-$("#provider-select").addEventListener("providerchange", updateProviderHints);
-$("#bench-provider").addEventListener("providerchange", updateProviderHints);
+/* Key changes (Settings save/remove, sign in, sign out) flip provider
+   availability and model visibility per user — refetch immediately, no
+   page reload. */
+document.addEventListener("oiml:keys-changed", () => {
+  initHealth().then(() => {
+    // The selection may be unchanged (same provider, new key): refetch
+    // the model lists regardless so the source is current.
+    refreshModels("eval");
+    refreshModels("bench");
+  });
+});
 
 /* ---------------- benchmark example loader ---------------- */
 
@@ -1283,6 +1394,10 @@ $("#btn-check-all").addEventListener("click", () => $$("#case-checklist input").
 $("#btn-check-none").addEventListener("click", () => $$("#case-checklist input").forEach((i) => { i.checked = false; }));
 
 $("#btn-run-bench").addEventListener("click", async () => {
+  if (state.activeJobTimer) {
+    toast("A benchmark job is already running — wait for it to finish.");
+    return;
+  }
   const caseIds = $$("#case-checklist input:checked").map((i) => i.value);
   if (caseIds.length === 0) { toast("Select at least one benchmark case."); return; }
   const provider = $("#bench-provider").value || "stub";
@@ -1298,10 +1413,9 @@ $("#btn-run-bench").addEventListener("click", async () => {
     $("#bench-job").classList.remove("hidden");
     $("#bench-metrics").innerHTML = "";
     state.jobRendered = job_id;
-    pollJob(job_id);
+    pollJob(job_id).catch(() => { $("#btn-run-bench").disabled = false; });
   } catch (err) {
     toast(err.message);
-  } finally {
     $("#btn-run-bench").disabled = false;
   }
 });
@@ -1393,18 +1507,37 @@ function metricsPanel(m) {
 }
 
 async function pollJob(jobId) {
-  if (state.activeJobTimer) clearInterval(state.activeJobTimer);
+  if (state.activeJobTimer) {
+    clearInterval(state.activeJobTimer);
+    state.activeJobTimer = null;
+  }
+  const timer = { id: null };
+  // Stop ONLY this poller's interval: a late tick from an old job must
+  // never clear a newer job's timer, and the run button unlocks only
+  // when no job is being polled any more.
+  const stop = () => {
+    if (timer.id != null && state.activeJobTimer === timer.id) {
+      clearInterval(timer.id);
+      state.activeJobTimer = null;
+    }
+    if (state.activeJobTimer == null) {
+      const runBtn = $("#btn-run-bench");
+      if (runBtn) runBtn.disabled = false;
+    }
+  };
   const tick = async () => {
     let job;
     try {
       job = await api(`/api/benchmark/jobs/${encodeURIComponent(jobId)}`, {}, 30000);
     } catch (err) {
-      toast(err.message);
-      clearInterval(state.activeJobTimer);
-      state.activeJobTimer = null;
-      return;
+      if (state.jobRendered === jobId) toast(err.message);
+      stop();
+      return false;
     }
-    if (state.jobRendered !== jobId) return;
+    if (state.jobRendered !== jobId) { // superseded by a newer job
+      stop();
+      return false;
+    }
 
     $("#bench-job-status").textContent = job.status;
     $("#bench-job-status").className = `badge ${job.status}`;
@@ -1420,7 +1553,6 @@ async function pollJob(jobId) {
     const allRows = [...job.per_case];
     if (state.benchCases.length && job.status === "running") {
       for (const c of state.benchCases) {
-        if (job.case_ids && !job.case_ids.includes(c.case_id)) continue;
         if (!seen.has(c.case_id) && $("#case-checklist input[value='" + c.case_id + "']")?.checked) {
           allRows.push({ case_id: c.case_id, expected: null, predicted: null, ok: false });
         }
@@ -1431,16 +1563,20 @@ async function pollJob(jobId) {
     }
 
     if (job.status === "done") {
-      clearInterval(state.activeJobTimer);
-      state.activeJobTimer = null;
+      stop();
       const metricsBox = $("#bench-metrics");
       metricsBox.innerHTML = "";
       if (job.metrics) metricsBox.append(metricsPanel(job.metrics));
       toast("Benchmark job finished.", "success");
+      return false;
     }
+    return true;
   };
-  await tick();
-  state.activeJobTimer = setInterval(tick, POLL_MS);
+  const stillRunning = await tick();
+  if (stillRunning && state.jobRendered === jobId) {
+    timer.id = setInterval(tick, POLL_MS);
+    state.activeJobTimer = timer.id;
+  }
 }
 
 /* ---------------- boot ---------------- */

@@ -267,7 +267,9 @@
             </div>
             <div class="field">
               <label for="model-input">Model</label>
-              <input id="model-input" type="text" spellcheck="false" placeholder="model name">
+              <input id="model-input" type="text" list="model-options-eval" spellcheck="false" placeholder="model name" autocomplete="off">
+              <datalist id="model-options-eval"></datalist>
+              <p class="model-status" id="eval-model-status" aria-live="polite"></p>
             </div>
             <div class="field">
               <label for="in-case-id">Case ID</label>
@@ -390,7 +392,9 @@
           </div>
           <div class="field">
             <label for="bench-model">Model</label>
-            <input id="bench-model" type="text" spellcheck="false">
+            <input id="bench-model" type="text" list="model-options-bench" spellcheck="false" placeholder="model name" autocomplete="off">
+            <datalist id="model-options-bench"></datalist>
+            <p class="model-status" id="bench-model-status" aria-live="polite"></p>
           </div>
           <p class="hint" id="bench-provider-hint"></p>
           <button class="btn primary btn-block" id="btn-run-bench" type="button">Run benchmark</button>

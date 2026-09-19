@@ -352,6 +352,23 @@ label { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 5p
   padding: 7px 10px;
 }
 
+/* model discovery: quiet inline status under the model inputs. Reads as
+   a micro-label; the reserved height keeps the panel from shifting when
+   the text appears or clears. */
+.model-status {
+  margin: 5px 0 0;
+  min-height: 14px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-status:not(:empty) { color: var(--text-2); }
+.model-status.loading { color: var(--text-2); }
+
 .select-wrap label { display: block; }
 .select-wrap select { width: 230px; }
 
@@ -824,6 +841,9 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   max-width: min(420px, calc(100vw - 36px));
 }
 .toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   border-left: 3px solid var(--accent);
@@ -834,6 +854,23 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   box-shadow: var(--shadow-overlay);
   animation: toast-in 150ms ease;
 }
+.toast-msg { flex: 1; min-width: 0; }
+.toast-close {
+  flex: none;
+  width: 22px; height: 22px;
+  margin: -2px -3px 0 0;
+  display: grid; place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  transition: color var(--t), border-color var(--t);
+}
+.toast-close:hover { color: var(--text); border-color: var(--border-strong); }
 .toast.error { border-left-color: var(--danger); }
 .toast.success { border-left-color: var(--success); }
 .toast.leaving { opacity: 0; transform: translateX(10px); transition: opacity 150ms ease, transform 150ms ease; }
