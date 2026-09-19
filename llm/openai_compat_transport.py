@@ -103,6 +103,13 @@ class OpenAICompatTransport:
 
     provider_name = "openai-compat"
 
+    # When True, the transport enforces the LLMReasoningOutput JSON
+    # schema natively via response_format on the first ladder rung, so
+    # the prompt does not need to embed the (large) schema text. The
+    # ReasoningAdapter uses this to build compact prompts for providers
+    # with tight token-per-minute limits.
+    enforces_schema_natively = True
+
     def __init__(
         self,
         api_key: str | None = None,
@@ -110,7 +117,12 @@ class OpenAICompatTransport:
         temperature: float = 0.0,
         api_url: str = "",
         timeout_seconds: float = 120.0,
-        max_completion_tokens: int = 8192,
+        # NOTE: providers with token-per-minute limits (e.g. Groq free
+        # tier) validate input tokens PLUS the reserved completion
+        # budget against TPM at request time. A 2000-token reservation
+        # keeps input+reservation under typical 8k free-tier limits;
+        # observed structured outputs are well below this.
+        max_completion_tokens: int = 2000,
         client: Any | None = None,
         retry_policy: RetryPolicy | None = None,
         key_env_var: str = "",
@@ -144,9 +156,13 @@ class OpenAICompatTransport:
     # Public API
     # ------------------------------------------------------------------
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, response_schema: dict[str, Any] | None = None) -> str:
         """
         Generate one structured reasoning response.
+
+        response_schema (optional): a JSON Schema enforced on the first
+        ladder rung (json_schema mode). Defaults to the LLMReasoningOutput
+        provider schema; action-proposal callers pass their own schema.
 
         Typed llm.api_retry errors (quota exhaustion, permanent API
         errors, exhausted retry budgets) propagate unchanged for clean
@@ -161,7 +177,7 @@ class OpenAICompatTransport:
         last_unsupported_error: Exception | None = None
 
         for mode in ("json_schema", "json_object", "plain"):
-            payload = self._build_request(prompt, mode)
+            payload = self._build_request(prompt, mode, response_schema)
 
             try:
                 response = execute_with_retry(
@@ -195,7 +211,12 @@ class OpenAICompatTransport:
     # Request building
     # ------------------------------------------------------------------
 
-    def _build_request(self, prompt: str, mode: str) -> dict[str, Any]:
+    def _build_request(
+        self,
+        prompt: str,
+        mode: str,
+        response_schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [
@@ -209,12 +230,17 @@ class OpenAICompatTransport:
         }
 
         if mode == "json_schema":
+            schema = (
+                response_schema
+                if response_schema is not None
+                else build_openai_compat_schema()
+            )
             body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {
                     "name": "LLMReasoningOutput",
                     "strict": False,
-                    "schema": build_openai_compat_schema(),
+                    "schema": schema,
                 },
             }
         elif mode == "json_object":
@@ -225,6 +251,11 @@ class OpenAICompatTransport:
             "headers": {
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
+                # Some providers (e.g. Groq via Cloudflare) reject the
+                # default Python-urllib user-agent signature (HTTP 403,
+                # Cloudflare error 1010). Send an explicit UA.
+                "User-Agent": "oiml-m9-research-client/1.0",
+                "Accept": "application/json",
             },
             "body": body,
         }

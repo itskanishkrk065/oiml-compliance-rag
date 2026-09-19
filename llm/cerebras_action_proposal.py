@@ -32,7 +32,6 @@ from llm.gemini_action_proposal import (
     build_action_proposal_schema,
 )
 
-
 class CerebrasActionProposalError(RuntimeError):
     """Base error for Cerebras action proposals."""
 
@@ -84,7 +83,10 @@ class CerebrasActionProposalAdapter:
             current_status=current_status,
         )
 
-        response_text = self._transport.generate(prompt)
+        response_text = self._transport.generate(
+            prompt,
+            response_schema=build_action_proposal_schema(),
+        )
 
         payload = self._extract_payload(response_text)
 

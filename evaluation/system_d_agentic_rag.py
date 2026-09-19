@@ -103,6 +103,24 @@ _SPURIOUS_PARAM_GUIDANCE_TEMPLATE = (
 )
 
 
+class _FallbackProposal:
+    """
+    Proposal-contract wrapper for the deterministic fallback action.
+
+    Callers of AgentController/System D action adapters always receive
+    an object with .to_agent_action(); when a non-fatal adapter
+    failure triggers the deterministic fallback, this wrapper preserves
+    that contract (fixing a latent M8-era bug where a bare AgentAction
+    was returned instead).
+    """
+
+    def __init__(self, action: AgentAction) -> None:
+        self.action = action
+
+    def to_agent_action(self) -> AgentAction:
+        return self.action
+
+
 class SystemDAgenticRAG:
     """
     Proposed Agentic RAG System wrapper for benchmark evaluation.
@@ -653,12 +671,15 @@ class SystemDAgenticRAG:
             raise
         except Exception:
             # Non-fatal proposal failure: fall back to a deterministic
-            # initial retrieval action (unchanged M8 behavior).
-            return AgentAction(
+            # initial retrieval action (unchanged M8 behavior). The
+            # fallback conforms to the proposal contract so the caller
+            # can always call .to_agent_action().
+            fallback_action = AgentAction(
                 action_type=ActionType.RETRIEVE,
                 reason="Fallback on API exception",
                 query=state.query,
             )
+            return _FallbackProposal(fallback_action)
 
     def _execute_hybrid(self, action: AgentAction, state: AgentState) -> bool:
         query = (action.query or "").strip()

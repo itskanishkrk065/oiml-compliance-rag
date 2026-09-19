@@ -1,0 +1,26 @@
+{
+  "api_failures": [
+    {
+      "experiment": "M9_GROQ_PROVIDER_EVALUATION_V1",
+      "system": "system_d_agentic_rag",
+      "case_id": "COMP-003",
+      "case_index": 1,
+      "error_type": "RetryBudgetExhaustedError",
+      "error_message": "groq transport (openai/gpt-oss-120b, json_schema): transient retry budget exhausted after 4 attempts.",
+      "underlying_error": "OpenAICompatHTTPError: HTTP 413: {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-120b` in organization `org_01m2xg4k5xezx934hjpx6s9pjm` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 9350, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+      "model": "openai/gpt-oss-120b",
+      "timestamp": "2026-09-19T19:59:09Z"
+    },
+    {
+      "experiment": "M9_GROQ_PROVIDER_EVALUATION_V1",
+      "system": "system_d_agentic_rag",
+      "case_id": "COMP-003",
+      "case_index": 1,
+      "error_type": "RetryBudgetExhaustedError",
+      "error_message": "groq transport (openai/gpt-oss-20b, json_schema): transient retry budget exhausted after 4 attempts.",
+      "underlying_error": "OpenAICompatHTTPError: HTTP 413: {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-20b` in organization `org_01m2xg4k5xezx934hjpx6s9pjm` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 9117, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+      "model": "openai/gpt-oss-20b",
+      "timestamp": "2026-09-19T20:03:24Z"
+    }
+  ]
+}

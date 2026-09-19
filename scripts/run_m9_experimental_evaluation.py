@@ -368,9 +368,6 @@ def main() -> int:
     # behavior; ablation configs disable individual controls).
     system_d_controls = config.get("system_d_controls", {})
 
-    cerebras_transport = provider_transport
-    cerebras_action_adapter = provider_action_adapter
-
     if provider == "groq":
         from llm.groq_action_proposal import GroqActionProposalAdapter
         from llm.groq_transport import GroqTransport

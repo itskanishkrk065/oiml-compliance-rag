@@ -1,0 +1,67 @@
+{
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "config_file": "data/experiments/m9_groq_v1.json",
+  "experiment_name": "M9_GROQ_PROVIDER_EVALUATION_V1",
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-20b",
+    "temperature": 0.0
+  },
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "system_d_controls": {},
+  "pilot_mode": false,
+  "case_filter": "COMP-003,COMP-004,COMP-005,COMP-011",
+  "timestamp": "2026-09-19T20:08:08Z",
+  "systems": [
+    {
+      "system_name": "System D (Proposed Agentic RAG - M9)",
+      "overall_accuracy": 0.25,
+      "pass_f1": 0.5,
+      "fail_f1": 0.0,
+      "insufficient_data_f1": 0.0,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 1,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 2
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 1
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 0
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 1.25,
+      "average_retrieval_calls": 1.0,
+      "average_latency_seconds": 54.485522219009,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 3,
+        "necessary_abstention_count": 0,
+        "total_ground_truth_id_count": 0,
+        "total_predicted_id_count": 3,
+        "abstention_precision": 0.0,
+        "abstention_recall": 1.0,
+        "deterministic_criterion_resolution_rate": 0.25
+      }
+    }
+  ]
+}

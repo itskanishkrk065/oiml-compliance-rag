@@ -19,7 +19,10 @@ from typing import Any, Optional
 
 from agent.action_proposal import ActionProposalParseError, LLMActionProposal
 from llm.api_retry import RetryPolicy
-from llm.gemini_action_proposal import build_action_proposal_prompt
+from llm.gemini_action_proposal import (
+    build_action_proposal_prompt,
+    build_action_proposal_schema,
+)
 from llm.groq_transport import GroqTransport, strip_reasoning
 
 
@@ -76,7 +79,10 @@ class GroqActionProposalAdapter:
             current_status=current_status,
         )
 
-        response_text = self._transport.generate(prompt)
+        response_text = self._transport.generate(
+            prompt,
+            response_schema=build_action_proposal_schema(),
+        )
 
         payload = self._extract_payload(response_text)
 

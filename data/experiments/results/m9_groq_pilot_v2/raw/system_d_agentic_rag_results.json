@@ -1,0 +1,38 @@
+[
+  {
+    "case_id": "COMP-003",
+    "system_id": "system_d_agentic_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [],
+    "identified_parameters": [],
+    "iterations": 5,
+    "termination_reason": "iteration_budget_exhausted",
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 13,
+    "retrieval_calls": 3,
+    "latency_seconds": 703.1680732499808,
+    "expected_decision": "PASS"
+  },
+  {
+    "case_id": "COMP-004",
+    "system_id": "system_d_agentic_rag",
+    "predicted_decision": "INSUFFICIENT_DATA",
+    "identified_clauses": [
+      "3.6.2.2"
+    ],
+    "identified_parameters": [
+      "n",
+      "Max",
+      "additive_tare"
+    ],
+    "iterations": 1,
+    "termination_reason": "criterion_parameters_missing",
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 2,
+    "retrieval_calls": 1,
+    "latency_seconds": 4.574804084026255,
+    "expected_decision": "PASS"
+  }
+]

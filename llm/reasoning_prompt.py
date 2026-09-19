@@ -253,6 +253,7 @@ FINAL OUTPUT:
 
 def build_reasoning_prompt(
     reasoning_input: ReasoningInput,
+    include_schema: bool = True,
 ) -> str:
     """
     Build the provider-neutral prompt sent to the LLM.
@@ -262,6 +263,13 @@ def build_reasoning_prompt(
 
     The two XML-style markers are retained as part of the established
     M5.9 prompt contract.
+
+    M9: when include_schema is False (used for transports that enforce
+    the JSON schema natively via response_format, e.g. OpenAI-
+    compatible providers with tight TPM limits), the schema block is
+    omitted and replaced by a one-line notice; schema compliance is
+    then guaranteed by the API on the structured-output rung and by
+    downstream Pydantic validation on every rung.
 
     M9: when reasoning_input.additional_guidance is set (bounded
     corrective guidance after an empty/spurious previous attempt), it
@@ -275,22 +283,31 @@ def build_reasoning_prompt(
         mode="json"
     )
 
-    retrieved_context = [
-        context.model_dump(mode="json")
-        for context in reasoning_input.retrieved_context
-    ]
+    if include_schema:
+        retrieved_context = [
+            context.model_dump(mode="json")
+            for context in reasoning_input.retrieved_context
+        ]
+    else:
+        # Compact mode (native-schema providers, e.g. Groq free tier
+        # with tight TPM limits): render only the fields the model
+        # needs for grounding and reasoning. The full model_dump
+        # duplicates every unit's text in provenance.source_text and
+        # carries bookkeeping fields that double the context tokens.
+        retrieved_context = [
+            {
+                "clause_id": context.clause_id,
+                "unit_type": context.unit_type,
+                "text": context.text,
+            }
+            for context in reasoning_input.retrieved_context
+        ]
 
     payload: dict[str, Any] = {
         "query": reasoning_input.query,
         "test_case": test_case,
         "retrieved_context": retrieved_context,
     }
-
-    schema_json = json.dumps(
-        schema,
-        indent=2,
-        ensure_ascii=False,
-    )
 
     input_json = json.dumps(
         payload,
@@ -300,12 +317,27 @@ def build_reasoning_prompt(
 
     guidance = getattr(reasoning_input, "additional_guidance", None)
 
+    schema_section = (
+        "<reasoning_output_schema>\n"
+        + json.dumps(schema, indent=2, ensure_ascii=False)
+        + "\n</reasoning_output_schema>\n\n"
+        if include_schema
+        else (
+            "<reasoning_output_schema>\n"
+            "The response JSON schema is enforced natively by the API "
+            "(structured output). Return one JSON object satisfying the "
+            "LLMReasoningOutput contract: reasoning_id, status, "
+            "requirements[], unresolved_items[], overall_interpretation, "
+            "provenance[]. Every regulatory conclusion must be expressed "
+            "in the structured fields, never only in free text.\n"
+            "</reasoning_output_schema>\n\n"
+        )
+    )
+
     return (
         SYSTEM_INSTRUCTIONS.strip()
         + "\n\n"
-        + "<reasoning_output_schema>\n"
-        + schema_json
-        + "\n</reasoning_output_schema>\n\n"
+        + schema_section
         + "<regulatory_context_and_test_case>\n"
         + input_json
         + "\n</regulatory_context_and_test_case>"

@@ -297,8 +297,8 @@ class StubProposalTransport:
         self.payload_text = payload_text
         self.calls = []
 
-    def generate(self, prompt):
-        self.calls.append(prompt)
+    def generate(self, prompt, response_schema=None):
+        self.calls.append((prompt, response_schema))
         return self.payload_text
 
 

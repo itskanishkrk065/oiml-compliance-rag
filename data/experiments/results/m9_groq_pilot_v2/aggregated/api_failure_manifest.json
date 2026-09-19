@@ -1,0 +1,37 @@
+{
+  "api_failures": [
+    {
+      "experiment": "M9_GROQ_PROVIDER_EVALUATION_V1",
+      "system": "system_d_agentic_rag",
+      "case_id": "COMP-004",
+      "case_index": 2,
+      "error_type": "RetryBudgetExhaustedError",
+      "error_message": "groq transport (openai/gpt-oss-20b, json_schema): transient retry budget exhausted after 4 attempts.",
+      "underlying_error": "OpenAICompatHTTPError: HTTP 413: {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-20b` in organization `org_01m2xg4k5xezx934hjpx6s9pjm` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8270, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+      "model": "openai/gpt-oss-20b",
+      "timestamp": "2026-09-19T20:17:34Z"
+    },
+    {
+      "experiment": "M9_GROQ_PROVIDER_EVALUATION_V1",
+      "system": "system_d_agentic_rag",
+      "case_id": "COMP-003",
+      "case_index": 1,
+      "error_type": "RetryBudgetExhaustedError",
+      "error_message": "groq transport (openai/gpt-oss-20b, json_schema): transient retry budget exhausted after 8 attempts.",
+      "underlying_error": "OpenAICompatHTTPError: HTTP 413: {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-20b` in organization `org_01m2xg4k5xezx934hjpx6s9pjm` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 9122, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+      "model": "openai/gpt-oss-20b",
+      "timestamp": "2026-09-19T20:33:49Z"
+    },
+    {
+      "experiment": "M9_GROQ_PROVIDER_EVALUATION_V1",
+      "system": "system_d_agentic_rag",
+      "case_id": "COMP-005",
+      "case_index": 3,
+      "error_type": "QuotaExhaustedError",
+      "error_message": "groq transport (openai/gpt-oss-20b, json_schema): daily quota exhausted (OpenAICompatHTTPError).",
+      "underlying_error": "OpenAICompatHTTPError: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m2xg4k5xezx934hjpx6s9pjm` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199995, Requested 1722. Please try again in 12m21.744s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+      "model": "openai/gpt-oss-20b",
+      "timestamp": "2026-09-19T20:47:03Z"
+    }
+  ]
+}

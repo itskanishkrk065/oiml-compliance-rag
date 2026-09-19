@@ -129,6 +129,46 @@ def test_valid_json_becomes_reasoning_output():
     )
 
 
+def test_extra_fields_are_dropped_without_altering_content():
+    # Providers in JSON-object mode occasionally emit harmless extra
+    # or misplaced keys (observed live on Groq: 'unresolved_items'
+    # inside a requirement). The sanitizer removes ONLY forbidden
+    # keys; accepted content is never altered.
+    output = make_valid_output()
+    output["requirements"][0]["unresolved_items"] = [
+        {"item_id": "u1", "category": "missing_data", "description": "x"}
+    ]
+    output["requirements"][0]["extra_note"] = "harmless extra"
+
+    adapter = ReasoningAdapter(
+        FunctionTransport(lambda prompt: json.dumps(output))
+    )
+
+    result = adapter.generate(make_input())
+
+    assert len(result.reasoning_output.requirements) == 1
+    req = result.reasoning_output.requirements[0]
+    # Accepted content is intact.
+    assert req.clause_id == "3.5.1"
+    assert req.required_parameters[0].parameter_id == "observed_error"
+
+
+def test_truly_invalid_output_is_still_rejected():
+    # Sanitization must not turn genuinely malformed output into an
+    # accepted one: a requirement missing its mandatory applicability
+    # stays rejected.
+    output = make_valid_output()
+    output["requirements"][0].pop("applicability")
+    output["requirements"][0]["unresolved_items"] = []  # extra field present too
+
+    adapter = ReasoningAdapter(
+        FunctionTransport(lambda prompt: json.dumps(output))
+    )
+
+    with pytest.raises(ReasoningSchemaError):
+        adapter.generate(make_input())
+
+
 def test_provider_transport_is_called_once():
     calls: list[str] = []
 

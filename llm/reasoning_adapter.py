@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Callable, Protocol
 
@@ -98,6 +99,20 @@ _STRUCTURAL_REASK_GUIDANCE = (
     "Do not put the reasoning only into overall_interpretation."
 )
 
+_FORMAT_REASK_GUIDANCE = (
+    "Your previous response could not be parsed against the required "
+    "schema. Return ONE valid JSON object and NOTHING else: no prose, "
+    "no markdown fences, no comments. The object must contain exactly "
+    "these top-level fields: reasoning_id (string), status (one of "
+    "ready, insufficient_context, insufficient_data, invalid_reasoning, "
+    "unsupported), requirements (array), unresolved_items (array), "
+    "overall_interpretation (string), provenance (array). Each "
+    "requirement object contains: clause_id, interpretation, "
+    "applicability, obligations, required_parameters, calculations, "
+    "criteria, required_evidence, dependencies, provenance. Do not add "
+    "any fields that are not listed here."
+)
+
 
 def is_structurally_empty(output: LLMReasoningOutput) -> bool:
     """
@@ -112,6 +127,41 @@ def is_structurally_empty(output: LLMReasoningOutput) -> bool:
     """
 
     return not output.requirements and not output.unresolved_items
+
+
+def _drop_extra_fields(payload: Any, errors: list[Any]) -> bool:
+    """
+    Remove keys that Pydantic rejected as extra_forbidden.
+
+    Only deletion is performed — content the schema accepts is never
+    altered, invented, or reinterpreted. Returns True when at least one
+    key was removed. This makes provider JSON that carries harmless
+    extra/misplaced keys (common for models in JSON-object mode)
+    parseable without weakening any downstream validation.
+    """
+
+    removed = False
+    for error in errors:
+        if error.get("type") != "extra_forbidden":
+            continue
+        loc = error.get("loc") or ()
+        if not loc or not isinstance(payload, (dict, list)):
+            continue
+        node: Any = payload
+        navigable = True
+        for part in loc[:-1]:
+            try:
+                node = node[part]
+            except (KeyError, IndexError, TypeError):
+                navigable = False
+                break
+        if not navigable or not isinstance(node, dict):
+            continue
+        key = loc[-1]
+        if isinstance(key, str) and key in node:
+            del node[key]
+            removed = True
+    return removed
 
 
 class ReasoningAdapter:
@@ -159,8 +209,15 @@ class ReasoningAdapter:
         self,
         reasoning_input: ReasoningInput,
     ) -> str:
+        # Transports that enforce the JSON schema natively (OpenAI-
+        # compatible providers) get a compact prompt without the
+        # redundant schema text — essential under tight TPM limits.
+        include_schema = not bool(
+            getattr(self.transport, "enforces_schema_natively", False)
+        )
         return build_reasoning_prompt(
-            reasoning_input
+            reasoning_input,
+            include_schema=include_schema,
         )
 
     def generate(
@@ -196,19 +253,25 @@ class ReasoningAdapter:
                 "LLM transport must return a string response."
             )
 
-        reasoning_output = self._parse_response(raw_response)
+        parse_failure: Exception | None = None
+        try:
+            reasoning_output = self._parse_response(raw_response)
+        except (ReasoningJSONError, ReasoningSchemaError) as exc:
+            parse_failure = exc
 
         reask_count = 0
-        while (
-            is_structurally_empty(reasoning_output)
-            and reask_count < self.max_structure_reasks
-        ):
+        while reask_count < self.max_structure_reasks:
+            if parse_failure is not None:
+                guidance = _FORMAT_REASK_GUIDANCE
+            elif is_structurally_empty(reasoning_output):
+                guidance = _STRUCTURAL_REASK_GUIDANCE
+            else:
+                break
+
             reask_count += 1
 
             retry_input = reasoning_input.model_copy(
-                update={
-                    "additional_guidance": _STRUCTURAL_REASK_GUIDANCE,
-                }
+                update={"additional_guidance": guidance}
             )
 
             raw_response = self.transport.generate(
@@ -220,7 +283,14 @@ class ReasoningAdapter:
                     "LLM transport must return a string response."
                 )
 
-            reasoning_output = self._parse_response(raw_response)
+            try:
+                reasoning_output = self._parse_response(raw_response)
+                parse_failure = None
+            except (ReasoningJSONError, ReasoningSchemaError) as exc:
+                parse_failure = exc
+
+        if parse_failure is not None:
+            raise parse_failure
 
         return ReasoningAdapterResult(
             reasoning_output=reasoning_output,
@@ -255,6 +325,28 @@ class ReasoningAdapter:
             )
         except ValidationError as direct_error:
             direct_validation_error = direct_error
+
+        # ---------------------------------------------------------------
+        # Sanitizing retry: models in JSON-object mode occasionally emit
+        # harmless extra or misplaced keys (schema-forbidden). Dropping
+        # ONLY those keys (never altering accepted content) recovers
+        # the response without weakening downstream validation.
+        # ---------------------------------------------------------------
+
+        try:
+            payload = json.loads(cleaned)
+        except json.JSONDecodeError:
+            payload = None
+
+        if isinstance(payload, dict):
+            try:
+                return LLMReasoningOutput.model_validate(payload)
+            except ValidationError as dict_error:
+                if _drop_extra_fields(payload, dict_error.errors()):
+                    try:
+                        return LLMReasoningOutput.model_validate(payload)
+                    except ValidationError:
+                        pass
 
         # ---------------------------------------------------------------
         # Narrow fallback: fenced JSON.
