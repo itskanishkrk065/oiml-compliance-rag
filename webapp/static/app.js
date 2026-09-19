@@ -99,6 +99,29 @@ const state = {
   jobRendered: null,
 };
 
+/* ---------------- theme ---------------- */
+
+const THEME_KEY = "oiml-theme";
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+}
+
+function syncThemeButton() {
+  const label = currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  $("#theme-toggle").setAttribute("aria-label", label);
+  $("#theme-toggle").setAttribute("title", label);
+}
+
+$("#theme-toggle").addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* storage unavailable */ }
+  syncThemeButton();
+});
+
+syncThemeButton();
+
 /* ---------------- navigation ---------------- */
 
 $("#nav").addEventListener("click", (ev) => {
@@ -422,17 +445,24 @@ $("#btn-evaluate").addEventListener("click", async () => {
 
 /* ---------------- result rendering (shared) ---------------- */
 
+const DECISION_TITLES = {
+  PASS: "Complies — PASS",
+  FAIL: "Does Not Comply — FAIL",
+  INSUFFICIENT_DATA: "Insufficient Data — No Decision Guessed",
+};
+
 function decisionBanner(result, expected) {
   const dec = result.predicted_decision ?? "—";
+  const title = DECISION_TITLES[dec] ?? dec.replace(/_/g, " ");
   const banner = el("div", { class: `decision-banner dec-${dec}` },
     el("div", {},
-      el("div", { class: "big", text: dec.replace("_", " ") }),
+      el("div", { class: "big", text: title }),
       el("div", { class: "term", text: `termination: ${result.termination_reason ?? "n/a"}` }),
     ),
   );
   if (expected) {
     const ok = expected === dec;
-    banner.append(el("span", { class: "expected-chip", title: "Benchmark ground truth (looked up server-side)" },
+    banner.append(el("span", { class: `expected-tag ${ok ? "is-match" : "is-mismatch"}`, title: "Benchmark ground truth (looked up server-side)" },
       `expected: ${expected} `,
       el("span", { class: ok ? "ok" : "ko", text: ok ? "✓ match" : "✗ mismatch" }),
     ));

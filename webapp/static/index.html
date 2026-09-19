@@ -1,228 +1,234 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OIML R 76-1:2006 · Compliance Research Console</title>
+<title>OIML R 76-1:2006 · Compliance Reasoning Console</title>
+<script>
+  /* Set the theme before first paint — no flash of the wrong theme. */
+  (function () {
+    var theme = "dark";
+    try {
+      var stored = localStorage.getItem("oiml-theme");
+      if (stored === "dark" || stored === "light") theme = stored;
+      else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) theme = "light";
+    } catch (e) { /* storage unavailable — keep default */ }
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
 <link rel="stylesheet" href="/static/styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1020'/%3E%3Cpath d='M6 22l4-12 4 12M7.5 18h5M17 22v-12l6 12v-12' stroke='%232dd4bf' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000000'/%3E%3Cpath d='M6 21h20M10 21v-6M16 21v-10M22 21v-6' stroke='%23e0a458' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 </head>
 <body>
-<div class="app">
 
-  <!-- ================= Sidebar ================= -->
-  <aside class="sidebar">
+<!-- ================= Header ================= -->
+<header class="site-header">
+  <div class="shell header-row">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="30" height="30"><path d="M6 22l4-12 4 12M7.5 18h5M17 22v-12l6 12v-12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-      </div>
-      <div class="brand-text">
-        <h1>OIML R&nbsp;76-1</h1>
-        <p>Compliance Research Console</p>
-      </div>
+      <span class="wordmark">OIML R&nbsp;76-1</span>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-sub">Compliance Reasoning Console</span>
     </div>
-    <nav class="nav" id="nav">
-      <button class="nav-btn active" data-view="evaluate">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M9 4h6a1 1 0 011 1v1h3a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h3V5a1 1 0 011-1zm2 2h2V5h-2v1z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 12h3M8 15.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <span>Evaluate</span>
-      </button>
-      <button class="nav-btn" data-view="library">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M5 4h4v16H5zM11 4h3v16h-3zM16.5 4.5l3.2 15.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <span>Case Library</span>
-      </button>
-      <button class="nav-btn" data-view="history">
-        <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <span>History</span>
-      </button>
-      <button class="nav-btn" data-view="benchmark">
-        <svg viewBox="0 0 24 24" class="ico"><path d="M4 20V10M9.3 20V4M14.7 20v-8M20 20V7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-        <span>Benchmark</span>
-      </button>
-    </nav>
-    <div class="sidebar-foot">
-      <div class="status-pill" id="health-pill" title="Backend health">
+    <div class="header-tools">
+      <span class="health" id="health-pill" title="Backend health">
         <span class="dot dot-amber"></span><span id="health-text">Connecting…</span>
-      </div>
-      <p class="foot-note" id="corpus-note">corpus: —</p>
+      </span>
+      <span class="corpus" id="corpus-note">corpus: —</span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.2 8.2 0 0 1 9.8 3.8a8.2 8.2 0 1 0 10.4 10.4z"/></svg>
+      </button>
     </div>
-  </aside>
+  </div>
+  <div class="shell">
+    <nav class="nav" id="nav" aria-label="Console views">
+      <button class="nav-btn active" data-view="evaluate" type="button">Evaluate</button>
+      <button class="nav-btn" data-view="library" type="button">Case Library</button>
+      <button class="nav-btn" data-view="history" type="button">History</button>
+      <button class="nav-btn" data-view="benchmark" type="button">Benchmark</button>
+    </nav>
+  </div>
+</header>
 
-  <!-- ================= Main ================= -->
-  <main class="main">
+<div class="shell">
+<main class="main">
 
-    <!-- ============ VIEW: EVALUATE ============ -->
-    <section class="view active" id="view-evaluate">
-      <header class="view-head">
-        <div>
-          <h2>Single-Case Evaluation</h2>
-          <p class="sub">RAG retrieval → agentic loop → LLM reasoning → deterministic validation → evidence verification → deterministic evaluation</p>
-        </div>
-        <div class="head-actions">
-          <button class="btn ghost" id="btn-demo">Load demo case</button>
-          <div class="select-wrap">
-            <label for="bench-select">Benchmark example</label>
-            <select id="bench-select"><option value="">— select —</option></select>
-          </div>
-        </div>
-      </header>
-
-      <div class="eval-grid">
-        <!-- Editor column -->
-        <div class="col editor-col">
-          <div class="card">
-            <div class="card-head"><h3>Query</h3></div>
-            <textarea id="in-query" rows="3" spellcheck="false" placeholder="Evaluate compliance for … under OIML R 76-1:2006 clause …"></textarea>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>Instrument</h3></div>
-            <div class="kv" id="kv-instrument"></div>
-            <button class="btn tiny ghost add-kv" data-kv="instrument">+ add field</button>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>Test data</h3></div>
-            <div class="kv" id="kv-testdata"></div>
-            <button class="btn tiny ghost add-kv" data-kv="testdata">+ add field</button>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>Evidence</h3></div>
-            <div id="evidence-list"></div>
-            <button class="btn tiny ghost" id="btn-add-evidence">+ add evidence</button>
-          </div>
-
-          <div class="card run-card">
-            <div class="run-row">
-              <div class="field">
-                <label for="provider-select">Provider</label>
-                <select id="provider-select"></select>
-              </div>
-              <div class="field grow">
-                <label for="model-input">Model</label>
-                <input id="model-input" type="text" spellcheck="false" placeholder="model name">
-              </div>
-            </div>
-            <div class="run-row">
-              <input id="in-case-id" type="text" spellcheck="false" placeholder="case_id (auto)">
-              <button class="btn ghost" id="btn-save-case">Save case</button>
-              <button class="btn primary" id="btn-evaluate">Evaluate</button>
-            </div>
-            <p class="hint" id="provider-hint"></p>
-          </div>
-        </div>
-
-        <!-- Result column -->
-        <div class="col result-col">
-          <div id="result-placeholder" class="placeholder">
-            <div class="ph-icon">⚖</div>
-            <p>No evaluation yet.</p>
-            <p class="dim">Compose a case on the left (or load the demo case) and press <b>Evaluate</b>.</p>
-          </div>
-          <div id="progress-panel" class="card progress-panel hidden">
-            <h3>Pipeline running</h3>
-            <ol class="stages" id="stages">
-              <li data-stage="0">Retrieving</li>
-              <li data-stage="1">Reasoning</li>
-              <li data-stage="2">Validating</li>
-              <li data-stage="3">Verifying</li>
-              <li data-stage="4">Evaluating</li>
-            </ol>
-            <div class="elapsed"><span id="elapsed">0.0 s</span> elapsed · live providers can take up to 2 minutes</div>
-          </div>
-          <div id="result-panel" class="hidden"></div>
+  <!-- ============ VIEW: EVALUATE ============ -->
+  <section class="view active" id="view-evaluate">
+    <header class="view-head">
+      <div>
+        <p class="eyebrow">Pipeline</p>
+        <h2>Single-Case Evaluation</h2>
+        <p class="sub">RAG retrieval → agentic loop → LLM reasoning → deterministic validation → evidence verification → deterministic evaluation</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn ghost" id="btn-demo">Load demo case</button>
+        <div class="select-wrap">
+          <label for="bench-select">Benchmark example</label>
+          <select id="bench-select"><option value="">— select —</option></select>
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- ============ VIEW: LIBRARY ============ -->
-    <section class="view" id="view-library">
-      <header class="view-head">
-        <div>
-          <h2>Case Library</h2>
-          <p class="sub">Saved cases on this machine (<code>webapp/data/cases.json</code>)</p>
+    <div class="eval-grid">
+      <!-- Editor column -->
+      <div class="col editor-col">
+        <div class="card">
+          <div class="card-head"><h3>Query</h3></div>
+          <textarea id="in-query" rows="3" spellcheck="false" placeholder="Evaluate compliance for … under OIML R 76-1:2006 clause …"></textarea>
         </div>
-        <div class="head-actions"><button class="btn ghost" id="btn-refresh-cases">Refresh</button></div>
-      </header>
-      <div class="card">
-        <div id="library-empty" class="placeholder small hidden"><p>No saved cases yet.</p><p class="dim">Save one from the Evaluate view.</p></div>
-        <div class="table-wrap">
-          <table class="tbl" id="library-table">
-            <thead><tr><th>Saved</th><th>Case ID</th><th>Query</th><th>Evidence</th><th class="right">Actions</th></tr></thead>
-            <tbody></tbody>
-          </table>
+
+        <div class="card">
+          <div class="card-head"><h3>Instrument</h3></div>
+          <div class="kv" id="kv-instrument"></div>
+          <button class="btn tiny ghost add-kv" data-kv="instrument">+ add field</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Test data</h3></div>
+          <div class="kv" id="kv-testdata"></div>
+          <button class="btn tiny ghost add-kv" data-kv="testdata">+ add field</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Evidence</h3></div>
+          <div id="evidence-list"></div>
+          <button class="btn tiny ghost" id="btn-add-evidence">+ add evidence</button>
+        </div>
+
+        <div class="card run-card">
+          <div class="run-row">
+            <div class="field">
+              <label for="provider-select">Provider</label>
+              <select id="provider-select"></select>
+            </div>
+            <div class="field grow">
+              <label for="model-input">Model</label>
+              <input id="model-input" type="text" spellcheck="false" placeholder="model name">
+            </div>
+          </div>
+          <div class="run-row">
+            <input id="in-case-id" type="text" spellcheck="false" placeholder="case_id (auto)">
+            <button class="btn ghost" id="btn-save-case">Save case</button>
+            <button class="btn primary" id="btn-evaluate">Evaluate</button>
+          </div>
+          <p class="hint" id="provider-hint"></p>
         </div>
       </div>
-    </section>
 
-    <!-- ============ VIEW: HISTORY ============ -->
-    <section class="view" id="view-history">
-      <header class="view-head">
-        <div>
-          <h2>Run History</h2>
-          <p class="sub">Archived evaluations, newest first (latest 200 kept)</p>
+      <!-- Result column -->
+      <div class="col result-col">
+        <div id="result-placeholder" class="placeholder">
+          <p class="ph-title">No evaluation yet.</p>
+          <p class="dim">Compose a case on the left (or load the demo case) and press <b>Evaluate</b>.</p>
         </div>
-        <div class="head-actions"><button class="btn ghost" id="btn-refresh-runs">Refresh</button></div>
-      </header>
-      <div class="card">
-        <div id="runs-empty" class="placeholder small hidden"><p>No runs archived yet.</p></div>
-        <div class="table-wrap">
-          <table class="tbl clickable" id="runs-table">
-            <thead><tr><th>Time</th><th>Provider</th><th>Case</th><th>Decision</th><th>Expected</th><th>Latency</th></tr></thead>
-            <tbody></tbody>
-          </table>
+        <div id="progress-panel" class="card progress-panel hidden">
+          <h3>Pipeline running</h3>
+          <ol class="stages" id="stages">
+            <li data-stage="0">Retrieving</li>
+            <li data-stage="1">Reasoning</li>
+            <li data-stage="2">Validating</li>
+            <li data-stage="3">Verifying</li>
+            <li data-stage="4">Evaluating</li>
+          </ol>
+          <div class="elapsed"><span id="elapsed">0.0 s</span> elapsed · live providers can take up to 2 minutes</div>
+        </div>
+        <div id="result-panel" class="hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: LIBRARY ============ -->
+  <section class="view" id="view-library">
+    <header class="view-head">
+      <div>
+        <p class="eyebrow">Storage</p>
+        <h2>Case Library</h2>
+        <p class="sub">Saved cases on this machine (<code>webapp/data/cases.json</code>)</p>
+      </div>
+      <div class="head-actions"><button class="btn ghost" id="btn-refresh-cases">Refresh</button></div>
+    </header>
+    <div class="card">
+      <div id="library-empty" class="placeholder small hidden"><p>No saved cases yet.</p><p class="dim">Save one from the Evaluate view.</p></div>
+      <div class="table-wrap">
+        <table class="tbl" id="library-table">
+          <thead><tr><th>Saved</th><th>Case ID</th><th>Query</th><th>Evidence</th><th class="right">Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: HISTORY ============ -->
+  <section class="view" id="view-history">
+    <header class="view-head">
+      <div>
+        <p class="eyebrow">Archive</p>
+        <h2>Run History</h2>
+        <p class="sub">Archived evaluations, newest first (latest 200 kept)</p>
+      </div>
+      <div class="head-actions"><button class="btn ghost" id="btn-refresh-runs">Refresh</button></div>
+    </header>
+    <div class="card">
+      <div id="runs-empty" class="placeholder small hidden"><p>No runs archived yet.</p></div>
+      <div class="table-wrap">
+        <table class="tbl clickable" id="runs-table">
+          <thead><tr><th>Time</th><th>Provider</th><th>Case</th><th>Decision</th><th>Expected</th><th>Latency</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: BENCHMARK ============ -->
+  <section class="view" id="view-benchmark">
+    <header class="view-head">
+      <div>
+        <p class="eyebrow">Job</p>
+        <h2>Benchmark Run</h2>
+        <p class="sub">Frozen compliance benchmark v2 — 12 cases, evaluated sequentially in a background job</p>
+      </div>
+    </header>
+
+    <div class="bench-grid">
+      <div class="col">
+        <div class="card">
+          <div class="card-head"><h3>Configuration</h3></div>
+          <div class="run-row">
+            <div class="field">
+              <label for="bench-provider">Provider</label>
+              <select id="bench-provider"></select>
+            </div>
+            <div class="field grow">
+              <label for="bench-model">Model</label>
+              <input id="bench-model" type="text" spellcheck="false">
+            </div>
+          </div>
+          <div class="case-checklist" id="case-checklist"></div>
+          <div class="run-row">
+            <button class="btn ghost" id="btn-check-all">All</button>
+            <button class="btn ghost" id="btn-check-none">None</button>
+            <span class="grow"></span>
+            <button class="btn primary" id="btn-run-bench">Run benchmark</button>
+          </div>
+          <p class="hint warn" id="bench-warning">Live providers: rate limits may make this take 10–30 minutes. The stub provider finishes in seconds (offline).</p>
         </div>
       </div>
-    </section>
-
-    <!-- ============ VIEW: BENCHMARK ============ -->
-    <section class="view" id="view-benchmark">
-      <header class="view-head">
-        <div>
-          <h2>Benchmark Run</h2>
-          <p class="sub">Frozen compliance benchmark v2 — 12 cases, evaluated sequentially in a background job</p>
-        </div>
-      </header>
-
-      <div class="bench-grid">
-        <div class="col">
+      <div class="col">
+        <div id="bench-empty" class="placeholder small"><p>No benchmark job yet.</p><p class="dim">Select cases and press <b>Run benchmark</b>.</p></div>
+        <div id="bench-job" class="hidden">
           <div class="card">
-            <div class="card-head"><h3>Configuration</h3></div>
-            <div class="run-row">
-              <div class="field">
-                <label for="bench-provider">Provider</label>
-                <select id="bench-provider"></select>
-              </div>
-              <div class="field grow">
-                <label for="bench-model">Model</label>
-                <input id="bench-model" type="text" spellcheck="false">
-              </div>
-            </div>
-            <div class="case-checklist" id="case-checklist"></div>
-            <div class="run-row">
-              <button class="btn ghost" id="btn-check-all">All</button>
-              <button class="btn ghost" id="btn-check-none">None</button>
-              <span class="grow"></span>
-              <button class="btn primary" id="btn-run-bench">Run benchmark</button>
-            </div>
-            <p class="hint warn" id="bench-warning">⚠ Live providers: rate limits may make this take 10–30 minutes. The stub provider finishes in seconds (offline).</p>
+            <div class="card-head"><h3>Job progress</h3><span class="badge" id="bench-job-status">running</span></div>
+            <div class="progress"><div class="progress-bar" id="bench-progress-bar"></div></div>
+            <p class="hint" id="bench-progress-text"></p>
+            <div class="per-case" id="bench-per-case"></div>
           </div>
-        </div>
-        <div class="col">
-          <div id="bench-empty" class="placeholder small"><p>No benchmark job yet.</p><p class="dim">Select cases and press <b>Run benchmark</b>.</p></div>
-          <div id="bench-job" class="hidden">
-            <div class="card">
-              <div class="card-head"><h3>Job progress</h3><span class="badge" id="bench-job-status">running</span></div>
-              <div class="progress"><div class="progress-bar" id="bench-progress-bar"></div></div>
-              <p class="hint" id="bench-progress-text"></p>
-              <div class="per-case" id="bench-per-case"></div>
-            </div>
-            <div id="bench-metrics"></div>
-          </div>
+          <div id="bench-metrics"></div>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
+</main>
 </div>
 
 <!-- Run detail modal -->
