@@ -34,13 +34,14 @@
         <span class="dot dot-amber"></span><span id="health-text">Connecting…</span>
       </span>
       <span class="corpus" id="corpus-note">corpus: —</span>
+      <span class="auth-area" id="auth-area"></span>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
         <svg class="ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4"/></svg>
         <svg class="ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.2 8.2 0 0 1 9.8 3.8a8.2 8.2 0 1 0 10.4 10.4z"/></svg>
       </button>
     </div>
   </div>
-  <div class="shell">
+  <div class="shell header-nav">
     <nav class="nav" id="nav" aria-label="Console views">
       <button class="nav-btn active" data-view="evaluate" type="button">Evaluate</button>
       <button class="nav-btn" data-view="library" type="button">Case Library</button>
@@ -50,7 +51,106 @@
   </div>
 </header>
 
-<div class="shell">
+<!-- ================= Landing (logged-out) ================= -->
+<div class="landing hidden" id="landing">
+  <section class="landing-hero">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Evidence-grounded agentic RAG · research console</p>
+        <h1 class="hero-title">Regulatory compliance you can&nbsp;verify.</h1>
+        <p class="hero-sub">This console evaluates non-automatic weighing instrument cases against OIML R&nbsp;76-1:2006. It retrieves the governing clauses, reasons over them with a bounded agent, and checks every claim against case evidence — but the final call belongs to deterministic logic, not a language model.</p>
+        <div class="hero-ctas">
+          <button class="btn primary lg" id="cta-signup" type="button">Create account</button>
+          <button class="btn ghost lg" id="cta-signin" type="button">Sign in</button>
+        </div>
+        <p class="hero-note">Accounts sync your case library and run history to cloud storage.</p>
+      </div>
+      <aside class="hero-panel" aria-hidden="true">
+        <p class="panel-label">Specimen readout</p>
+        <p class="panel-query">“accuracy class III · verification scale interval e&nbsp;=&nbsp;5&nbsp;g · zero error 0.5&nbsp;e”</p>
+        <div class="panel-rows">
+          <div class="panel-row"><span class="pr-k">retrieved</span><span class="pr-v mono">A.4.4 · 3.9 · 7.2.1 · A.7.1.2</span></div>
+          <div class="panel-row"><span class="pr-k">reasoned</span><span class="pr-v">6 criteria drafted · 4 LLM calls</span></div>
+          <div class="panel-row"><span class="pr-k">verified</span><span class="pr-v">M5.7 reasoning · M7 evidence</span></div>
+          <div class="panel-row"><span class="pr-k">decided</span><span class="pr-v dec">PASS — computed by M3, three-valued logic</span></div>
+        </div>
+        <div class="panel-foot mono">traceability 1.00 · hallucination 0.00</div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <div class="shell">
+      <p class="eyebrow">How it works</p>
+      <h2 class="section-title">Four steps, every step logged.</h2>
+      <div class="steps-grid">
+        <div class="step">
+          <span class="step-no mono">01</span>
+          <p class="step-name">Retrieve</p>
+          <p class="step-text">Hybrid search selects the OIML R&nbsp;76-1:2006 clauses that govern the case.</p>
+          <p class="step-tag mono">M2 · hybrid retrieval</p>
+        </div>
+        <div class="step">
+          <span class="step-no mono">02</span>
+          <p class="step-name">Reason</p>
+          <p class="step-text">A bounded agent drafts compliance criteria from the retrieved text only.</p>
+          <p class="step-tag mono">M4 · agentic loop</p>
+        </div>
+        <div class="step">
+          <span class="step-no mono">03</span>
+          <p class="step-name">Verify</p>
+          <p class="step-text">Deterministic layers check the reasoning schema and every piece of evidence.</p>
+          <p class="step-tag mono">M5.7 + M7 · verification</p>
+        </div>
+        <div class="step">
+          <span class="step-no mono">04</span>
+          <p class="step-name">Decide</p>
+          <p class="step-text">Three-valued logic computes PASS, FAIL or INSUFFICIENT_DATA — no LLM in the call.</p>
+          <p class="step-tag mono">M3 · deterministic evaluation</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <div class="shell">
+      <p class="eyebrow">Why it's different</p>
+      <h2 class="section-title">A language model that never gets the last word.</h2>
+      <div class="diff-rows">
+        <div class="diff-row">
+          <p class="diff-k">Deterministic evaluation<span class="mono">M3</span></p>
+          <p class="diff-text">The final decision is computed by three-valued logic over explicit criteria — the model drafts, the calculus decides.</p>
+        </div>
+        <div class="diff-row">
+          <p class="diff-k">Evidence verification<span class="mono">M7</span></p>
+          <p class="diff-text">Every cited datum is checked against typed evidence records; missing evidence returns INSUFFICIENT_DATA instead of a guess.</p>
+        </div>
+        <div class="diff-row">
+          <p class="diff-k">Bounded agent<span class="mono">full traceability</span></p>
+          <p class="diff-text">The reasoning loop is capped in steps, and every retrieval, LLM call and check is logged for replay.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats-strip" aria-label="System facts">
+    <div class="shell stats-grid-landing">
+      <div class="lstat"><span class="v mono" id="stat-units">—</span><span class="k">retrieval units</span></div>
+      <div class="lstat"><span class="v mono">12</span><span class="k">frozen benchmark cases</span></div>
+      <div class="lstat"><span class="v mono">4</span><span class="k">compared systems</span></div>
+      <div class="lstat"><span class="v mono">100%</span><span class="k">traceable decisions</span></div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="shell">
+      <span>Research system — OIML R 76-1:2006 compliance reasoning</span>
+      <span class="mono">M2 · M3 · M4 · M5.7 · M7 · M9</span>
+    </div>
+  </footer>
+</div>
+
+<div class="shell" id="console-root">
 <main class="main">
 
   <!-- ============ VIEW: EVALUATE ============ -->
@@ -144,7 +244,7 @@
       <div>
         <p class="eyebrow">Storage</p>
         <h2>Case Library</h2>
-        <p class="sub">Saved cases on this machine (<code>webapp/data/cases.json</code>)</p>
+        <p class="sub" id="library-sub">Saved cases on this machine (<code>webapp/data/cases.json</code>)</p>
       </div>
       <div class="head-actions"><button class="btn ghost" id="btn-refresh-cases">Refresh</button></div>
     </header>
@@ -165,7 +265,7 @@
       <div>
         <p class="eyebrow">Archive</p>
         <h2>Run History</h2>
-        <p class="sub">Archived evaluations, newest first (latest 200 kept)</p>
+        <p class="sub" id="history-sub">Archived evaluations, newest first (latest 200 kept)</p>
       </div>
       <div class="head-actions"><button class="btn ghost" id="btn-refresh-runs">Refresh</button></div>
     </header>
@@ -229,6 +329,37 @@
     </div>
   </section>
 </main>
+</div>
+
+<!-- Auth modal -->
+<div class="modal-backdrop hidden" id="auth-backdrop">
+  <div class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-head">
+      <h3 id="auth-title">Sign in</h3>
+      <button class="btn tiny ghost" id="auth-close" type="button">Close</button>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-tab="signin" type="button" role="tab">Sign in</button>
+        <button class="auth-tab" data-tab="signup" type="button" role="tab">Create account</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="at least 8 characters">
+        </div>
+        <p class="auth-error hidden" id="auth-error" role="alert"></p>
+        <button class="btn primary btn-block" id="auth-submit" type="submit">Sign in</button>
+        <p class="hint auth-guest-row hidden" id="auth-guest-row">
+          Cloud storage unavailable — <a href="#" id="auth-guest">continue as offline guest</a> (cases and runs stay on this machine).
+        </p>
+      </form>
+    </div>
+  </div>
 </div>
 
 <!-- Run detail modal -->

@@ -97,6 +97,14 @@ const state = {
   benchCases: [],
   activeJobTimer: null,
   jobRendered: null,
+  auth: {
+    authenticated: false,
+    email: null,
+    guest: false,
+    dbDown: false,
+    storage: "local",
+  },
+  consoleInited: false,
 };
 
 /* ---------------- theme ---------------- */
@@ -121,6 +129,207 @@ $("#theme-toggle").addEventListener("click", () => {
 });
 
 syncThemeButton();
+
+/* ---------------- auth & routing ---------------- */
+
+const GUEST_KEY = "oiml-guest";
+
+function inConsoleMode() {
+  return state.auth.authenticated || state.auth.guest;
+}
+
+function applyRoute() {
+  const inConsole = inConsoleMode();
+  document.body.classList.toggle("route-landing", !inConsole);
+  document.body.classList.toggle("route-console", inConsole);
+  $("#landing").classList.toggle("hidden", inConsole);
+  $("#console-root").classList.toggle("hidden", !inConsole);
+  updateAuthArea();
+  syncStorageCopy();
+  if (inConsole && !state.consoleInited) {
+    state.consoleInited = true;
+    initConsole();
+  }
+}
+
+function initConsole() {
+  loadCaseIntoEditor({
+    query: "",
+    test_case: { instrument: {}, test_data: {}, evidence: [] },
+  });
+  $("#evidence-list").append(evidenceCard());
+  initBenchSelect().then(() => initBenchmarkChecklist());
+}
+
+function syncStorageCopy() {
+  const cloud = state.auth.authenticated && state.auth.storage === "cloud";
+  const lib = $("#library-sub");
+  if (lib) {
+    lib.innerHTML = "";
+    lib.append(cloud
+      ? "Saved cases in your cloud library (Neon PostgreSQL)"
+      : "Saved cases on this machine (local files — offline guest mode)");
+  }
+  const hist = $("#history-sub");
+  if (hist) {
+    hist.innerHTML = "";
+    hist.append(cloud
+      ? "Archived evaluations from your cloud library, newest first"
+      : "Archived evaluations on this machine, newest first (latest 200 kept)");
+  }
+}
+
+function updateAuthArea() {
+  const area = $("#auth-area");
+  area.innerHTML = "";
+  if (state.auth.authenticated) {
+    area.append(
+      el("span", { class: "auth-email", title: state.auth.email || "", text: state.auth.email || "" }),
+      el("span", { class: "auth-storage cloud", title: "Case library and run history are synced to cloud storage", text: "cloud" }),
+      el("button", { class: "btn tiny ghost", id: "btn-signout", type: "button", text: "Sign out" }),
+    );
+  } else if (state.auth.guest) {
+    area.append(
+      el("span", { class: "guest-badge", title: "Cloud storage unavailable — data stays on this machine", text: "offline guest" }),
+      el("button", { class: "btn tiny ghost", id: "btn-exit-guest", type: "button", text: "Exit" }),
+    );
+  }
+}
+
+$("#auth-area").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button");
+  if (!btn) return;
+  if (btn.id === "btn-signout") {
+    try {
+      await api("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }, 30000);
+    } catch { /* cookie is cleared client-side below regardless */ }
+    state.auth.authenticated = false;
+    state.auth.email = null;
+    state.auth.guest = false;
+    try { sessionStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
+    applyRoute();
+    toast("Signed out.", "success");
+  } else if (btn.id === "btn-exit-guest") {
+    state.auth.guest = false;
+    try { sessionStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
+    applyRoute();
+  }
+});
+
+async function initAuth() {
+  let me;
+  try {
+    me = await api("/api/auth/me", {}, 30000);
+  } catch {
+    me = { authenticated: false, storage: "local" };
+  }
+  state.auth.dbDown = Boolean(me.db_down);
+  state.auth.storage = me.storage || "local";
+  state.auth.authenticated = Boolean(me.authenticated);
+  state.auth.email = me.email || null;
+  let guest = false;
+  try { guest = sessionStorage.getItem(GUEST_KEY) === "1"; } catch { /* unavailable */ }
+  state.auth.guest = !state.auth.authenticated && guest;
+}
+
+/* ---------------- auth modal ---------------- */
+
+let authMode = "signin";
+
+function openAuth(mode) {
+  authMode = mode === "signup" ? "signup" : "signin";
+  syncAuthModal();
+  $("#auth-error").classList.add("hidden");
+  $("#auth-password").value = "";
+  $("#auth-backdrop").classList.remove("hidden");
+  $("#auth-email").focus();
+}
+
+function closeAuth() {
+  $("#auth-backdrop").classList.add("hidden");
+}
+
+function syncAuthModal() {
+  $("#auth-title").textContent = authMode === "signup" ? "Create account" : "Sign in";
+  $$(".auth-tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === authMode));
+  const submit = $("#auth-submit");
+  submit.textContent = authMode === "signup" ? "Create account" : "Sign in";
+  submit.disabled = false;
+  $("#auth-guest-row").classList.toggle("hidden", !state.auth.dbDown);
+}
+
+$$(".auth-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    authMode = tab.dataset.tab;
+    syncAuthModal();
+    $("#auth-error").classList.add("hidden");
+  });
+});
+
+$("#cta-signup").addEventListener("click", () => openAuth("signup"));
+$("#cta-signin").addEventListener("click", () => openAuth("signin"));
+$("#auth-close").addEventListener("click", closeAuth);
+$("#auth-backdrop").addEventListener("click", (ev) => {
+  if (ev.target === $("#auth-backdrop")) closeAuth();
+});
+
+$("#auth-guest").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  try { sessionStorage.setItem(GUEST_KEY, "1"); } catch { /* unavailable */ }
+  state.auth.guest = true;
+  closeAuth();
+  applyRoute();
+  toast("Offline guest mode — cases and runs stay on this machine.", "success");
+});
+
+function showAuthError(message) {
+  const box = $("#auth-error");
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
+$("#auth-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const email = $("#auth-email").value.trim();
+  const password = $("#auth-password").value;
+
+  const problems = [];
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push("Enter a valid email address.");
+  if (!password) problems.push("Enter your password.");
+  else if (authMode === "signup" && password.length < 8) problems.push("Password must be at least 8 characters.");
+  if (problems.length) {
+    showAuthError(problems.join(" "));
+    return;
+  }
+
+  const submit = $("#auth-submit");
+  submit.disabled = true;
+  submit.textContent = authMode === "signup" ? "Creating account…" : "Signing in…";
+  try {
+    const resp = await api(`/api/auth/${authMode === "signup" ? "signup" : "login"}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    }, 60000);
+    state.auth.authenticated = true;
+    state.auth.email = resp.email || email;
+    state.auth.guest = false;
+    state.auth.storage = "cloud";
+    try { sessionStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
+    closeAuth();
+    applyRoute();
+    toast(authMode === "signup" ? "Account created — welcome." : "Signed in.", "success");
+  } catch (err) {
+    showAuthError(err.message);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = authMode === "signup" ? "Create account" : "Sign in";
+  }
+});
 
 /* ---------------- navigation ---------------- */
 
@@ -289,6 +498,12 @@ async function initHealth() {
     $("#health-pill").innerHTML = "";
     $("#health-pill").append(el("span", { class: "dot dot-green" }), el("span", { text: "Backend online" }));
     $("#corpus-note").textContent = `corpus: ${h.corpus_units} units · OIML R 76-1:2006`;
+
+    // Landing stats strip (runtime corpus size; the rest are frozen facts).
+    const units = $("#stat-units");
+    if (units) units.textContent = Number(h.corpus_units).toLocaleString("en-US");
+    if (h.db) state.auth.dbDown = h.db.storage_mode !== "cloud";
+    syncAuthModal();
   } catch (err) {
     $("#health-pill").innerHTML = "";
     $("#health-pill").append(el("span", { class: "dot dot-red" }), el("span", { text: "Backend offline" }));
@@ -807,12 +1022,7 @@ async function pollJob(jobId) {
 /* ---------------- boot ---------------- */
 
 (async function boot() {
-  loadCaseIntoEditor({
-    query: "",
-    test_case: { instrument: {}, test_data: {}, evidence: [] },
-  });
-  $("#evidence-list").append(evidenceCard());
-  await initHealth();
-  await initBenchSelect();
-  await initBenchmarkChecklist();
+  await initAuth();
+  applyRoute();          // landing (logged-out) vs console (signed-in / guest)
+  await initHealth();    // powers provider selects + the landing stats strip
 })();

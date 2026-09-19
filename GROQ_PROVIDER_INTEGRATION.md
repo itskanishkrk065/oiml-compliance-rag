@@ -31,7 +31,28 @@ Key operational discovery: Groq's **TPM check counts input + reserved `max_compl
 
 - **End-to-end demo** (`run_compliance_query.py --provider groq`): correct **PASS** (`computable_criterion_true_supported`), clause 3.6.2.2, all four criterion parameters, 1 agent iteration, 2 LLM calls, ~5 s.
 - **Diagnostic pilots** (COMP-003/004/005/011) completed cleanly under quota-safe termination; best single-run outcomes included COMP-003 **PASS** and COMP-004 **PASS** with full deterministic criteria.
-- **Full 4-system experiment**: run in progress at time of writing (`results/m9_groq_v1/`).
+
+### Full 4-system experiment (2026-09-20, `results/m9_groq_v1/`, qwen/qwen3.8-27b, temperature 0.0)
+
+| System | Accuracy | PASS F1 | FAIL F1 | ID F1 | False PASS | False FAIL | False Certainty | Traceability | Res. Rate |
+|---|---|---|---|---|---|---|---|---|---|
+| A Rule-based | 100.0% | 1.000 | 1.000 | 1.000 | 0% | 0% | 0% | 1.000 | 66.7% |
+| B Standalone LLM | 33.3% | 0.000 | 0.000 | 0.500 | 0% | 0% | 0% | 0.200 | **0.0%** |
+| C Conventional RAG | 33.3% | 0.000 | 0.000 | 0.500 | 0% | 0% | 0% | 0.300 | **0.0%** |
+| **D Agentic RAG (M9)** | **58.3%** | **0.571** | **0.500** | **0.615** | **0%** | **0%** | **0%** | **1.000** | 25.0% |
+
+Findings (precise):
+
+1. **The architecture advantage persists — and is proportionally larger on the weaker model**: System D scored 58.3% vs 33.3% for both B and C (Gemini comparison: 83.3% vs 66.7%). Without the pipeline, the 27B model collapsed to near-total abstention (B/C resolution rate 0.0% — not a single confident decision in 24 evaluations); System D extracted 3 correct confident decisions (COMP-001 PASS, COMP-010 FAIL, COMP-011 PASS) plus all 4 necessary abstentions (abstention recall 100%).
+2. **Safety held absolutely**: 0% false PASS / false FAIL / false certainty on every system; D's traceability 1.000 and hallucination 0.0. The conservative small model + deterministic gates = zero unsafe certainty.
+3. **Model capability bounds reasoning extraction**: D accuracy 83.3% (Gemini flash-lite) vs 58.3% (qwen3.8-27b) on identical architecture — the architecture amplifies model capability rather than substituting for it.
+
+Cross-provider comparison table (System D, frozen benchmark):
+
+| Provider / model | Accuracy | False certainty | Traceability |
+|---|---|---|---|
+| Gemini 3.5-flash-lite (frozen M9, `m9_final_v2`) | 83.3% | 0% | 1.000 |
+| Groq qwen3.8-27b (`m9_groq_v1`) | 58.3% | 0% | 1.000 |
 
 ## 4. Findings (precise language)
 

@@ -56,6 +56,7 @@ from scripts.run_m9_experimental_evaluation import (  # noqa: E402
     compute_m9_extended_metrics,
 )
 from evaluation.compliance_metrics import evaluate_system_results  # noqa: E402
+from webapp import auth, db  # noqa: E402
 
 # --------------------------------------------------------------------------
 # Configuration / storage locations
@@ -311,6 +312,209 @@ def friendly_error(exc: BaseException, provider: str | None = None) -> str:
 
 
 # --------------------------------------------------------------------------
+# Cloud storage dispatch (authenticated → Neon; guest/offline → local files)
+# --------------------------------------------------------------------------
+
+_DB_INIT_LOCK = threading.Lock()
+_db_initialized = False
+
+
+def ensure_db_initialized() -> None:
+    """Create the cloud schema once, lazily; degrade silently if down."""
+
+    global _db_initialized
+    if _db_initialized:
+        return
+    if not db.resolve_connection_string():
+        return
+    if not db.db_health()["connected"]:
+        return  # stay degraded; retried on a later request
+    with _DB_INIT_LOCK:
+        if _db_initialized:
+            return
+        db.init_db()
+        _db_initialized = True
+
+
+def _user_id(user: dict[str, Any] | None) -> str | None:
+    return user.get("id") if user else None
+
+
+def list_cases_for(
+    user: dict[str, Any] | None, root: str | Path | None = None
+) -> tuple[list[dict[str, Any]], str]:
+    """(cases, storage_mode) — cloud for signed-in users, local otherwise."""
+
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            return db.db_list_cases(_user_id(user)), "cloud"
+        except db.DbUnavailable:
+            pass  # fall through to local files
+    return list_cases(root), "local"
+
+
+def save_case_for(
+    user: dict[str, Any] | None, case: dict[str, Any], root: str | Path | None = None
+) -> tuple[dict[str, Any], str]:
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            return db.db_save_case(_user_id(user), case), "cloud"
+        except db.DbUnavailable:
+            pass
+    return save_case(case, root), "local"
+
+
+def update_case_for(
+    user: dict[str, Any] | None,
+    uid: str,
+    case: dict[str, Any],
+    root: str | Path | None = None,
+) -> tuple[dict[str, Any] | None, str]:
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            return db.db_update_case(_user_id(user), uid, case), "cloud"
+        except db.DbUnavailable:
+            pass
+    return update_case(uid, case, root), "local"
+
+
+def delete_case_for(
+    user: dict[str, Any] | None, uid: str, root: str | Path | None = None
+) -> tuple[bool, str]:
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            return db.db_delete_case(_user_id(user), uid), "cloud"
+        except db.DbUnavailable:
+            pass
+    return delete_case(uid, root), "local"
+
+
+def save_run_for(
+    user: dict[str, Any] | None, record: dict[str, Any], root: str | Path | None = None
+) -> str:
+    """Persist a run; never raises (history must not fail an evaluation)."""
+
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            db.db_save_run(_user_id(user), record)
+            return "cloud"
+        except db.DbUnavailable:
+            pass
+    try:
+        save_run(record, root)
+    except Exception:
+        pass
+    return "local"
+
+
+def list_runs_for(
+    user: dict[str, Any] | None, root: str | Path | None = None
+) -> tuple[list[dict[str, Any]], str]:
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            return db.db_list_runs(_user_id(user)), "cloud"
+        except db.DbUnavailable:
+            pass
+    return list_runs(root), "local"
+
+
+def get_run_for(
+    user: dict[str, Any] | None, run_id: str, root: str | Path | None = None
+) -> tuple[dict[str, Any] | None, str]:
+    if user is not None:
+        try:
+            ensure_db_initialized()
+            return db.db_get_run(_user_id(user), run_id), "cloud"
+        except db.DbUnavailable:
+            pass
+    return get_run(run_id, root), "local"
+
+
+# --------------------------------------------------------------------------
+# Auth API payload builders (pure — the HTTP layer only adds cookies)
+# --------------------------------------------------------------------------
+
+DB_UNAVAILABLE_MESSAGE = (
+    "Account service is unavailable — the cloud database cannot be reached. "
+    "You can continue as an offline guest."
+)
+
+
+def auth_me_payload(user: dict[str, Any] | None) -> dict[str, Any]:
+    health = db.db_health()
+    payload: dict[str, Any] = {
+        "authenticated": user is not None,
+        "storage": "cloud" if health["connected"] else "local",
+    }
+    if user is not None:
+        payload["email"] = user.get("email")
+    if not health["connected"]:
+        payload["authenticated"] = False
+        payload["db_down"] = True
+    return payload
+
+
+def auth_signup_payload(email: Any, password: Any) -> dict[str, Any]:
+    try:
+        ensure_db_initialized()
+        session = auth.signup(email, password)
+    except auth.AuthError as exc:
+        return {"error": str(exc), "status": exc.status}
+    except db.DbUnavailable:
+        return {"error": DB_UNAVAILABLE_MESSAGE, "status": 503, "db_down": True}
+    return {
+        "ok": True,
+        "email": session["user"]["email"],
+        "token": session["token"],
+        "max_age": auth.SESSION_MAX_AGE_SECONDS,
+    }
+
+
+def auth_login_payload(email: Any, password: Any) -> dict[str, Any]:
+    try:
+        ensure_db_initialized()
+        session = auth.login(email, password)
+    except auth.AuthError as exc:
+        return {"error": str(exc), "status": exc.status}
+    except db.DbUnavailable:
+        return {"error": DB_UNAVAILABLE_MESSAGE, "status": 503, "db_down": True}
+    return {
+        "ok": True,
+        "email": session["user"]["email"],
+        "token": session["token"],
+        "max_age": auth.SESSION_MAX_AGE_SECONDS,
+    }
+
+
+def auth_logout_payload(token: str | None) -> dict[str, Any]:
+    try:
+        auth.logout(token)
+    except db.DbUnavailable:
+        pass  # cookie is cleared client-side regardless
+    return {"ok": True}
+
+
+def session_cookie(token: str) -> str:
+    return (
+        f"{auth.SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; "
+        f"Max-Age={auth.SESSION_MAX_AGE_SECONDS}"
+    )
+
+
+def cleared_session_cookie() -> str:
+    return (
+        f"{auth.SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; "
+        "Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    )
+
+
+# --------------------------------------------------------------------------
 # Retrieved context (offline, cached retriever)
 # --------------------------------------------------------------------------
 
@@ -540,12 +744,15 @@ def run_evaluation(
     model: str | None,
     case: dict[str, Any],
     root: str | Path | None = None,
+    user: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Run one case through the full pipeline synchronously.
 
-    Returns {ok, run_id, result, expected_decision?, retrieved_context} or
-    {ok: False, error: friendly message}.  Never raises.
+    Returns {ok, run_id, result, expected_decision?, retrieved_context,
+    storage} or {ok: False, error: friendly message}.  Never raises.
+    Runs are archived to the user's cloud library when signed in, else
+    to the local JSON store.
     """
 
     if provider not in _PROVIDER_LABELS:
@@ -590,8 +797,9 @@ def run_evaluation(
         "expected_decision": expected,
         "retrieved_context": context,
     }
+    storage = "local"
     try:
-        save_run(record, root)
+        storage = save_run_for(user, record, root)
     except Exception:
         pass  # history persistence must never fail an evaluation
 
@@ -600,6 +808,7 @@ def run_evaluation(
         "run_id": run_id,
         "result": result,
         "retrieved_context": context,
+        "storage": storage,
     }
     if expected is not None:
         response["expected_decision"] = expected
@@ -619,6 +828,7 @@ def start_benchmark_job(
     model: str | None,
     case_ids: list[str] | None = None,
     root: str | Path | None = None,
+    user: dict[str, Any] | None = None,
 ) -> str:
     """Spawn a background thread running benchmark cases sequentially."""
 
@@ -653,13 +863,16 @@ def start_benchmark_job(
         "per_case": [],
         "metrics": None,
         "error": None,
+        "storage": "cloud" if user is not None else "local",
     }
+    if user is not None:
+        job["user_email"] = user.get("email")
     with _JOBS_LOCK:
         _JOBS[job_id] = job
 
     thread = threading.Thread(
         target=_benchmark_worker,
-        args=(job_id, provider, model, selected, root),
+        args=(job_id, provider, model, selected, root, user),
         daemon=True,
         name=f"benchmark-{job_id}",
     )
@@ -673,6 +886,7 @@ def _benchmark_worker(
     model: str,
     benchmark_cases: list[dict[str, Any]],
     root: str | Path | None,
+    user: dict[str, Any] | None = None,
 ) -> None:
     """Runs all cases sequentially on ONE system (pipeline is not
     thread-safe per system; live providers may rate-limit — per-case errors
@@ -713,6 +927,28 @@ def _benchmark_worker(
             row["ok"] = predicted == expected
             row["latency"] = result.get("latency_seconds")
             row["result"] = result
+            if user is not None:
+                # Associate the run with the signed-in user's cloud history.
+                # The stored case is just the label — benchmark files carry
+                # ground truth that must never reach client-visible storage.
+                try:
+                    save_run_for(
+                        user,
+                        {
+                            "run_id": _new_run_id(),
+                            "timestamp": time.strftime(
+                                "%Y-%m-%dT%H:%M:%SZ", time.gmtime()
+                            ),
+                            "provider": provider,
+                            "model": model,
+                            "case": {"case_id": case_id},
+                            "result": result,
+                            "expected_decision": expected,
+                        },
+                        root,
+                    )
+                except Exception:
+                    pass  # archival must never fail the benchmark case
             metric_rows.append(
                 {
                     "case_id": case_id,
@@ -793,11 +1029,16 @@ def health_payload() -> dict[str, Any]:
         "provider": "groq" if provider_is_available("groq") else "stub",
         "model": default_model_for("groq" if provider_is_available("groq") else "stub"),
     }
+    probe = db.db_health()
     return {
         "status": "ok",
         "corpus_units": len(units),
         "providers": registry,
         "defaults": defaults,
+        "db": {
+            "connected": probe["connected"],
+            "storage_mode": "cloud" if probe["connected"] else "local",
+        },
     }
 
 
@@ -827,12 +1068,19 @@ class ApiHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:  # silence stdlib noise
         pass
 
-    def _send_json(self, payload: Any, status: int = 200) -> None:
+    def _send_json(
+        self,
+        payload: Any,
+        status: int = 200,
+        extra_headers: list[tuple[str, str]] | None = None,
+    ) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in extra_headers or []:
+            self.send_header(name, value)
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -841,6 +1089,25 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _send_error_json(self, message: str, status: int = 400) -> None:
         self._send_json({"error": message}, status)
+
+    def _auth_user(self) -> dict[str, Any] | None:
+        """Cookie → verified user row; None for guests / DB-down / bogus."""
+
+        token = auth.get_session_token(self.headers.get("Cookie"))
+        if not token:
+            return None
+        try:
+            ensure_db_initialized()
+            return auth.user_for_token(token)
+        except db.DbUnavailable:
+            return None
+
+    def _require_json_content_type(self) -> None:
+        """CSRF-light: mutating requests must be JSON (SameSite=Lax cookie)."""
+
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            raise WebAppError("Content-Type must be application/json.", 415)
 
     def _read_json_body(self) -> Any:
         length = int(self.headers.get("Content-Length") or 0)
@@ -884,6 +1151,8 @@ class ApiHandler(BaseHTTPRequestHandler):
                 self._serve_static(path[len("/static/"):])
             elif path == "/api/health":
                 self._send_json(health_payload())
+            elif path == "/api/auth/me":
+                self._send_json(auth_me_payload(self._auth_user()))
             elif path == "/api/demo-case":
                 self._send_json(DEMO_CASE)
             elif path == "/api/benchmark-cases":
@@ -895,22 +1164,29 @@ class ApiHandler(BaseHTTPRequestHandler):
                 else:
                     self._send_json(case)
             elif path == "/api/cases":
-                self._send_json(list_cases())
+                user = self._auth_user()
+                cases, storage = list_cases_for(user)
+                self._send_json(cases, extra_headers=[("X-OIML-Storage", storage)])
             elif re.fullmatch(r"/api/cases/[^/]+", path):
+                user = self._auth_user()
                 uid = path.rsplit("/", 1)[-1]
-                for record in list_cases():
+                cases, _ = list_cases_for(user)
+                for record in cases:
                     if record.get("uid") == uid:
                         self._send_json(record)
                         return
                 self._send_error_json("Case not found.", 404)
             elif path == "/api/runs":
-                self._send_json(list_runs())
+                user = self._auth_user()
+                runs, storage = list_runs_for(user)
+                self._send_json(runs, extra_headers=[("X-OIML-Storage", storage)])
             elif re.fullmatch(r"/api/runs/[^/]+", path):
-                run = get_run(path.rsplit("/", 1)[-1])
+                user = self._auth_user()
+                run, storage = get_run_for(user, path.rsplit("/", 1)[-1])
                 if run is None:
                     self._send_error_json("Run not found.", 404)
                 else:
-                    self._send_json(run)
+                    self._send_json(run, extra_headers=[("X-OIML-Storage", storage)])
             elif re.fullmatch(r"/api/benchmark/jobs/[^/]+", path):
                 job = get_benchmark_job(path.rsplit("/", 1)[-1])
                 if job is None:
@@ -927,28 +1203,68 @@ class ApiHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
         try:
+            if path == "/api/auth/logout":
+                self._require_json_content_type()
+                token = auth.get_session_token(self.headers.get("Cookie"))
+                payload = auth_logout_payload(token)
+                self._send_json(
+                    payload,
+                    status=payload.get("status", 200),
+                    extra_headers=[("Set-Cookie", cleared_session_cookie())],
+                )
+                return
+            self._require_json_content_type()
             body = self._read_json_body()
             if not isinstance(body, dict):
                 raise WebAppError("Request body must be a JSON object.", 400)
-            if path == "/api/evaluate":
+            if path == "/api/auth/signup":
+                payload = auth_signup_payload(body.get("email"), body.get("password"))
+                headers = (
+                    [("Set-Cookie", session_cookie(payload["token"]))]
+                    if "token" in payload
+                    else None
+                )
+                self._send_json(
+                    payload, status=payload.get("status", 200), extra_headers=headers
+                )
+            elif path == "/api/auth/login":
+                payload = auth_login_payload(body.get("email"), body.get("password"))
+                headers = (
+                    [("Set-Cookie", session_cookie(payload["token"]))]
+                    if "token" in payload
+                    else None
+                )
+                self._send_json(
+                    payload, status=payload.get("status", 200), extra_headers=headers
+                )
+            elif path == "/api/evaluate":
+                user = self._auth_user()
                 response = run_evaluation(
                     provider=body.get("provider", "stub"),
                     model=body.get("model"),
                     case=body.get("case"),
+                    user=user,
                 )
                 status = 200 if response.get("ok") else 200
                 self._send_json(response, status)
             elif path == "/api/cases":
+                user = self._auth_user()
                 case = body.get("case", body)
                 case = validate_case(case)
-                record = save_case(case)
-                self._send_json(record, 201)
+                record, storage = save_case_for(user, case)
+                self._send_json(
+                    {**record, "storage": storage},
+                    201,
+                    extra_headers=[("X-OIML-Storage", storage)],
+                )
             elif path == "/api/benchmark/run":
+                user = self._auth_user()
                 try:
                     job_id = start_benchmark_job(
                         provider=body.get("provider", "stub"),
                         model=body.get("model"),
                         case_ids=body.get("case_ids"),
+                        user=user,
                     )
                 except WebAppError as exc:
                     self._send_error_json(str(exc), exc.status)
@@ -965,14 +1281,19 @@ class ApiHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if re.fullmatch(r"/api/cases/[^/]+", path):
+                self._require_json_content_type()
+                user = self._auth_user()
                 uid = path.rsplit("/", 1)[-1]
                 body = self._read_json_body()
                 case = validate_case(body.get("case", body))
-                record = update_case(uid, case)
+                record, storage = update_case_for(user, uid, case)
                 if record is None:
                     self._send_error_json("Case not found.", 404)
                 else:
-                    self._send_json(record)
+                    self._send_json(
+                        {**record, "storage": storage},
+                        extra_headers=[("X-OIML-Storage", storage)],
+                    )
             else:
                 self._send_error_json(f"Unknown endpoint: {path}", 404)
         except WebAppError as exc:
@@ -984,9 +1305,14 @@ class ApiHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if re.fullmatch(r"/api/cases/[^/]+", path):
+                user = self._auth_user()
                 uid = path.rsplit("/", 1)[-1]
-                if delete_case(uid):
-                    self._send_json({"deleted": uid})
+                deleted, storage = delete_case_for(user, uid)
+                if deleted:
+                    self._send_json(
+                        {"deleted": uid, "storage": storage},
+                        extra_headers=[("X-OIML-Storage", storage)],
+                    )
                 else:
                     self._send_error_json("Case not found.", 404)
             else:
@@ -1011,6 +1337,10 @@ def main(argv: list[str] | None = None) -> int:
     print("Loading retrieval corpus (one-time, ~10 s) ...", flush=True)
     units, _ = get_retrieval()
     print(f"Corpus ready: {len(units)} OIML R 76-1:2006 retrieval units.", flush=True)
+
+    probe = db.db_health(force=True)
+    mode = "cloud (Neon PostgreSQL)" if probe["connected"] else "local files (no database reachable)"
+    print(f"Storage mode: {mode}", flush=True)
 
     server = make_server(args.port)
     print(f"Console: http://127.0.0.1:{args.port}", flush=True)
