@@ -220,6 +220,21 @@ def test_permanent_error_terminates_without_retries():
 # ---------------------------------------------------------------------------
 
 
+def test_typed_errors_pass_through_unchanged():
+    # Exceptions that are already APIRetryError subclasses must
+    # propagate without re-classification or re-wrapping.
+    from llm.api_retry import APIRetryError
+
+    class TypedSignal(PermanentAPIError):
+        pass
+
+    def operation():
+        raise TypedSignal("provider-specific signal")
+
+    with pytest.raises(TypedSignal):
+        execute_with_retry(operation, RetryPolicy(max_attempts=3), sleep=lambda s: None)
+
+
 def test_policy_from_config_reads_all_fields():
     policy = RetryPolicy.from_config(
         {

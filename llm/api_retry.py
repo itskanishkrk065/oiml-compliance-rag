@@ -254,6 +254,12 @@ def execute_with_retry(
         try:
             return operation()
         except Exception as exc:
+            # Already-typed APIRetryError subclasses (quota exhausted,
+            # permanent, budget exhausted, provider ladder signals)
+            # propagate unchanged — never re-classified or re-wrapped.
+            if isinstance(exc, APIRetryError):
+                raise
+
             kind = classify_api_error(exc)
 
             if kind == APIErrorKind.QUOTA_EXHAUSTED:

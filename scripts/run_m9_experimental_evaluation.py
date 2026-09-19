@@ -37,6 +37,7 @@ from evaluation.system_b_standalone_llm import SystemBStandaloneLLM
 from evaluation.system_c_conventional_rag import SystemCConventionalRAG
 from evaluation.system_d_agentic_rag import SystemDAgenticRAG
 from llm.api_retry import APIRetryError, RetryPolicy
+from llm.reasoning_adapter import ReasoningAdapter
 from retrieval.hybrid_retriever import HybridRetriever
 from retrieval.lexical_retriever import LexicalRetriever
 from retrieval.semantic_retriever import SemanticRetriever
@@ -51,12 +52,29 @@ DEFAULT_OUTPUT_DIR = Path("data/experiments/results/m9_final_v2")
 EXIT_API_FAILURE = 2
 
 
-def load_retrieval_infrastructure():
+def load_retrieval_infrastructure(
+    units_path: str | None = None,
+    embeddings_path: str | None = None,
+):
     import numpy as np
-    with open(RETRIEVAL_UNITS_PATH, "r", encoding="utf-8") as handle:
+
+    units_file = Path(units_path) if units_path else RETRIEVAL_UNITS_PATH
+    embeddings_file = (
+        Path(embeddings_path) if embeddings_path else EMBEDDINGS_PATH
+    )
+
+    with open(units_file, "r", encoding="utf-8") as handle:
         units = json.load(handle)["items"]
-    data = np.load(EMBEDDINGS_PATH)
+    data = np.load(embeddings_file)
     embeddings = data["embeddings"]
+
+    if embeddings.shape[0] != len(units):
+        print(
+            f"ERROR: embeddings ({embeddings.shape[0]}) do not match units "
+            f"({len(units)}) for {embeddings_file}.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
 
     lexical = LexicalRetriever(units)
     semantic = SemanticRetriever(units, model_name="sentence-transformers/all-MiniLM-L6-v2")
@@ -332,17 +350,16 @@ def main() -> int:
             aggregated_results_dir=aggregated_results_dir,
         )
 
-    if not os.getenv("GEMINI_API_KEY") and args.system != "a":
-        print("ERROR: GEMINI_API_KEY environment variable is not set.", file=sys.stderr)
-        return 1
-
     # ---------------------------------------------------------------
     # Config-driven model / budget / retry policy (M9 v2: the config
     # is actually consumed now; one model is used consistently across
-    # Systems B, C, and D).
+    # Systems B, C, and D). Provider is config-driven: "gemini" (the
+    # frozen default) or "cerebras" (provider substitution recorded
+    # in the config change log).
     # ---------------------------------------------------------------
 
     model_config = config.get("model", {})
+    provider = str(model_config.get("provider", "gemini")).lower()
     model_name = str(model_config.get("name", "gemini-3.5-flash-lite"))
     model_temperature = float(model_config.get("temperature", 0.0))
     retry_policy = RetryPolicy.from_config(config.get("retry_policy"))
@@ -350,6 +367,41 @@ def main() -> int:
     # M9 component-ablation controls (all default-on = frozen M9
     # behavior; ablation configs disable individual controls).
     system_d_controls = config.get("system_d_controls", {})
+
+    cerebras_transport = None
+    cerebras_action_adapter = None
+
+    if provider == "cerebras":
+        from llm.cerebras_action_proposal import (
+            CerebrasActionProposalAdapter,
+        )
+        from llm.cerebras_transport import CerebrasTransport
+
+        cerebras_api_key = os.getenv("CEREBRAS_API_KEY")
+        if not cerebras_api_key and args.system != "a":
+            print(
+                "ERROR: CEREBRAS_API_KEY environment variable is not set.",
+                file=sys.stderr,
+            )
+            return 1
+
+        cerebras_transport = CerebrasTransport(
+            api_key=cerebras_api_key,
+            model=model_name,
+            retry_policy=retry_policy,
+        )
+        cerebras_action_adapter = CerebrasActionProposalAdapter(
+            api_key=cerebras_api_key,
+            model=model_name,
+            retry_policy=retry_policy,
+        )
+    else:
+        if not os.getenv("GEMINI_API_KEY") and args.system != "a":
+            print(
+                "ERROR: GEMINI_API_KEY environment variable is not set.",
+                file=sys.stderr,
+            )
+            return 1
 
     cases = benchmark_data["cases"]
     if args.pilot:
@@ -370,12 +422,17 @@ def main() -> int:
     print("=" * 80)
     print("M9 — REASONING CONTROL EXPERIMENTAL EVALUATION")
     print(f"Config: {config_path} | Benchmark: {benchmark_file}")
-    print(f"Model: {model_name} (temperature={model_temperature})")
+    print(f"Provider: {provider} | Model: {model_name} (temperature={model_temperature})")
     print(f"Retry policy: {retry_policy.to_config()}")
     print(f"Total benchmark cases: {len(cases)} | Pilot: {args.pilot} | Case filter: {args.cases or 'none'}")
     print("=" * 80)
 
-    units, hybrid_retriever = load_retrieval_infrastructure()
+    retrieval_config = config.get("retrieval", {})
+    units, hybrid_retriever = load_retrieval_infrastructure(
+        units_path=retrieval_config.get("units_file"),
+        embeddings_path=retrieval_config.get("embeddings_file"),
+    )
+    print(f"Retrieval corpus: {len(units)} units")
 
     # Systems are constructed lazily so that, e.g., a System A-only
     # diagnostic run does not require GEMINI_API_KEY or Gemini clients.
@@ -387,6 +444,7 @@ def main() -> int:
             model=model_name,
             temperature=model_temperature,
             retry_policy=retry_policy,
+            transport=cerebras_transport,
         )
 
     def _make_system_c():
@@ -395,9 +453,31 @@ def main() -> int:
             model=model_name,
             temperature=model_temperature,
             retry_policy=retry_policy,
+            transport=cerebras_transport,
         )
 
     def _make_system_d():
+        if cerebras_transport is not None:
+            return SystemDAgenticRAG(
+                retriever=hybrid_retriever,
+                retrieval_units=units,
+                max_iterations=int(agent_budget.get("max_iterations", 5)),
+                max_retrievals=int(agent_budget.get("max_retrievals", 8)),
+                run_id_prefix="M9-CBR-",
+                action_adapter=cerebras_action_adapter,
+                reasoning_adapter=ReasoningAdapter(
+                    transport=cerebras_transport
+                ),
+                enable_computability_gate=bool(
+                    system_d_controls.get("computability_gate", True)
+                ),
+                enable_necessity_classification=bool(
+                    system_d_controls.get("necessity_classification", True)
+                ),
+                enable_evidence_verification=bool(
+                    system_d_controls.get("evidence_verification", True)
+                ),
+            )
         return SystemDAgenticRAG(
             retriever=hybrid_retriever,
             retrieval_units=units,
@@ -498,7 +578,7 @@ def main() -> int:
         "config_file": str(config_path),
         "experiment_name": config.get("experiment_name"),
         "model": {
-            "provider": model_config.get("provider", "gemini"),
+            "provider": provider,
             "name": model_name,
             "temperature": model_temperature,
         },

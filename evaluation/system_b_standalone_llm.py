@@ -47,6 +47,7 @@ class SystemBStandaloneLLM:
         temperature: float = 0.0,
         client: Any | None = None,
         retry_policy: RetryPolicy | None = None,
+        transport: Any | None = None,
     ) -> None:
         self.system_id = "system_b_standalone_llm"
         self.model = model
@@ -54,7 +55,14 @@ class SystemBStandaloneLLM:
         self.retry_policy = (
             retry_policy if retry_policy is not None else RetryPolicy()
         )
-        self._client = client or genai.Client()
+        # Provider-neutral opt-in: when a transport is injected (e.g.
+        # Cerebras), it is used instead of the Gemini SDK path. The
+        # default (None) preserves the frozen Gemini behavior exactly.
+        self._transport = transport
+        if transport is None:
+            self._client = client or genai.Client()
+        else:
+            self._client = client
 
     def evaluate_case(self, case_dict: dict[str, Any]) -> dict[str, Any]:
         start_time = time.perf_counter()
@@ -78,22 +86,27 @@ class SystemBStandaloneLLM:
         # retry budget) propagate to the runner for clean experiment
         # termination. API failures are never recorded as compliance
         # decisions.
-        def _call() -> Any:
-            return self._client.models.generate_content(
-                model=self.model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=self.temperature,
-                    response_mime_type="application/json",
-                ),
-            )
+        if self._transport is not None:
+            # Provider-neutral path (e.g. Cerebras); the transport
+            # applies its own bounded retry policy.
+            raw_text = self._transport.generate(prompt)
+        else:
+            def _call() -> Any:
+                return self._client.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=self.temperature,
+                        response_mime_type="application/json",
+                    ),
+                )
 
-        response = execute_with_retry(
-            _call,
-            self.retry_policy,
-            description=f"System B ({self.model})",
-        )
-        raw_text = getattr(response, "text", "") or ""
+            response = execute_with_retry(
+                _call,
+                self.retry_policy,
+                description=f"System B ({self.model})",
+            )
+            raw_text = getattr(response, "text", "") or ""
 
         try:
             data = json.loads(raw_text) if raw_text else {}

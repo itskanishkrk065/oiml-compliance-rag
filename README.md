@@ -194,8 +194,33 @@ Key documents for the current state:
 M9_IMPLEMENTATION_CHANGE_REPORT.md   what changed in M9 and why (generic controls)
 M9_FINAL_INTEGRITY_FREEZE.md         frozen M9 experiment verification
 M9_POST_EXPERIMENT_ERROR_ANALYSIS.md root cause of the two remaining misses
+M9_ABLATION_RESULTS.md               component ablations + strong-model status
+BENCHMARK_V3_DESIGN_PROPOSAL.md      planned 60-case benchmark (awaiting approval)
 data/experiments/m9_experiment_config_v2.json   frozen M9 configuration
 ```
+
+Working end-to-end demonstration (no API key required):
+
+```bash
+PYTHONPATH=. python scripts/run_compliance_query.py --provider stub
+```
+
+Live providers:
+
+```bash
+# Cerebras (provider-neutral OpenAI-compatible transport)
+PYTHONPATH=. CEREBRAS_API_KEY=... python scripts/run_compliance_query.py \
+    --provider cerebras --model qwen-3.8-27b --case my_case.json
+
+# Gemini
+PYTHONPATH=. GEMINI_API_KEY=... python scripts/run_compliance_query.py \
+    --provider gemini --model gemini-3.5-flash-lite
+```
+
+Retrieval corpus: `retrieval_units_v2.json` (1,483 units) is the complete
+OIML R 76-1:2006 corpus — the frozen v1 corpus (1,473 units) plus 10
+substantive regulatory fragments recovered from the M1 unclassified set
+(`scripts/build_retrieval_units_v2.py`; v1 artifacts unchanged).
 
 The immediate goal is **not** to redesign the architecture or optimize everything.
 
