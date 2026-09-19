@@ -47,3 +47,17 @@ Expected effect: converts a subset of this abstention class into structured reas
 - 10/12 (83.3%) with 0% false PASS / false FAIL / false certainty, hallucination 0.0, traceability 1.000.
 - All four necessary abstentions correct (abstention recall 100%).
 - Both misses share one root cause (structure emission), are conservative, and are bounded — the system failed safely, exactly as designed.
+
+---
+
+## 7. Addendum (2026-09-20): criterion-formulation ambiguity exposed by the live demo
+
+A live end-to-end demonstration run (new §3.6.2.2 case: Max=30, tare=0, n=6 → required load 6.0; applied load **8.0**) produced FAIL via `computable_criterion_false`. Root cause inspection of the raw M5 output showed the model formulated the correct calculation chain (`(Max + tare)/(n−1)`) but chose criterion operator **`eq`** (applied load shall equal the required fraction — the most literal reading of §3.6.2.2) instead of the `gte` convention used by the benchmark ground truth.
+
+Why this matters:
+
+1. **Not a bug and not patchable within discipline** — both readings are defensible interpretations of the regulation; the system's deterministic layers faithfully evaluated the formulated criterion, which is exactly the designed behavior.
+2. **Invisible to the frozen benchmark** — COMP-004 (6.0 = 6.0) and COMP-005 (8.0 < 10.0) yield identical outcomes under `eq` and `gte`. An *over-applied* load case (applied > required) is the only shape that distinguishes them, and the benchmark contains none.
+3. **Actionable for benchmark v3** — an "over-applied support load" case category has been added to `BENCHMARK_V3_DESIGN_PROPOSAL.md`; the ground truth must state the applicable operator convention explicitly (with regulatory justification).
+
+The demonstration case shipped in `scripts/run_compliance_query.py` was changed to the boundary value (applied = 6.0 = required), which yields PASS under both readings, so the demo is robust to either formulation.

@@ -23,6 +23,7 @@ The frozen 12-case benchmark cannot establish statistical significance: M9-D 10/
 |---|---|---|
 | Correct-compliance PASS | boundary equality (error = MPE exactly), eccentricity n>4 and n≤4, warm-up, multi-requirement chains | 15 |
 | Correct-violation FAIL | MPE exceeded by margin, insufficient support load, n≤4 applicability, tare-effect variants | 15 |
+| Operator-convention traps | **over-applied support load (applied > required — distinguishes `eq` vs `gte` readings of §3.6.2.2; found in live demo 2026-09-20)**, equality-boundary MPE, tolerance-band cases | 4 |
 | Necessary INSUFFICIENT_DATA | missing single required parameter, missing evidence record, conflicting evidence, null values | 12 |
 | Applicability traps | wrong accuracy class (II/IIII), n boundary (n=4 vs n=5), clause not applicable | 6 |
 | Structure traps for LLMs | computable FALSE with tempting extra-data request (COMP-005 class), conjunctive readings (COMP-011 class), criteria needing definition lookup (3.x/5.x cross-references) | 8 |

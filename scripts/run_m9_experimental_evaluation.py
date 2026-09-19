@@ -368,10 +368,32 @@ def main() -> int:
     # behavior; ablation configs disable individual controls).
     system_d_controls = config.get("system_d_controls", {})
 
-    cerebras_transport = None
-    cerebras_action_adapter = None
+    cerebras_transport = provider_transport
+    cerebras_action_adapter = provider_action_adapter
 
-    if provider == "cerebras":
+    if provider == "groq":
+        from llm.groq_action_proposal import GroqActionProposalAdapter
+        from llm.groq_transport import GroqTransport
+
+        groq_api_key = os.getenv("GROQ_API_KEY")
+        if not groq_api_key and args.system != "a":
+            print(
+                "ERROR: GROQ_API_KEY environment variable is not set.",
+                file=sys.stderr,
+            )
+            return 1
+
+        provider_transport = GroqTransport(
+            api_key=groq_api_key,
+            model=model_name,
+            retry_policy=retry_policy,
+        )
+        provider_action_adapter = GroqActionProposalAdapter(
+            api_key=groq_api_key,
+            model=model_name,
+            retry_policy=retry_policy,
+        )
+    elif provider == "cerebras":
         from llm.cerebras_action_proposal import (
             CerebrasActionProposalAdapter,
         )
@@ -385,17 +407,19 @@ def main() -> int:
             )
             return 1
 
-        cerebras_transport = CerebrasTransport(
+        provider_transport = CerebrasTransport(
             api_key=cerebras_api_key,
             model=model_name,
             retry_policy=retry_policy,
         )
-        cerebras_action_adapter = CerebrasActionProposalAdapter(
+        provider_action_adapter = CerebrasActionProposalAdapter(
             api_key=cerebras_api_key,
             model=model_name,
             retry_policy=retry_policy,
         )
     else:
+        provider_transport = None
+        provider_action_adapter = None
         if not os.getenv("GEMINI_API_KEY") and args.system != "a":
             print(
                 "ERROR: GEMINI_API_KEY environment variable is not set.",
@@ -444,7 +468,7 @@ def main() -> int:
             model=model_name,
             temperature=model_temperature,
             retry_policy=retry_policy,
-            transport=cerebras_transport,
+            transport=provider_transport,
         )
 
     def _make_system_c():
@@ -453,20 +477,21 @@ def main() -> int:
             model=model_name,
             temperature=model_temperature,
             retry_policy=retry_policy,
-            transport=cerebras_transport,
+            transport=provider_transport,
         )
 
     def _make_system_d():
-        if cerebras_transport is not None:
+        if provider_transport is not None:
+            run_prefix = "M9-CBR-" if provider == "cerebras" else "M9-GRQ-"
             return SystemDAgenticRAG(
                 retriever=hybrid_retriever,
                 retrieval_units=units,
                 max_iterations=int(agent_budget.get("max_iterations", 5)),
                 max_retrievals=int(agent_budget.get("max_retrievals", 8)),
-                run_id_prefix="M9-CBR-",
-                action_adapter=cerebras_action_adapter,
+                run_id_prefix=run_prefix,
+                action_adapter=provider_action_adapter,
                 reasoning_adapter=ReasoningAdapter(
-                    transport=cerebras_transport
+                    transport=provider_transport
                 ),
                 enable_computability_gate=bool(
                     system_d_controls.get("computability_gate", True)

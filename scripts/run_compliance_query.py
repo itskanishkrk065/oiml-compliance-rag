@@ -69,7 +69,7 @@ DEMO_CASE = {
                 "evidence_id": "support_load_test_record",
                 "evidence_type": "test_record",
                 "description": "Support load test record",
-                "data": {"applied_load_per_support": 8.0},
+                "data": {"applied_load_per_support": 6.0},
             }
         ],
     },
@@ -212,6 +212,30 @@ def build_system(provider: str, model: str, retriever, units):
             reasoning_adapter=ReasoningAdapter(transport=StubTransport()),
         )
 
+    if provider == "groq":
+        import os
+
+        from llm.groq_action_proposal import GroqActionProposalAdapter
+        from llm.groq_transport import GroqTransport
+        from llm.api_retry import RetryPolicy
+
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            print("ERROR: GROQ_API_KEY is not set.", file=sys.stderr)
+            raise SystemExit(1)
+        transport = GroqTransport(
+            api_key=api_key, model=model, retry_policy=RetryPolicy()
+        )
+        return SystemDAgenticRAG(
+            retriever=retriever,
+            retrieval_units=units,
+            run_id_prefix="M9-GRQ-",
+            action_adapter=GroqActionProposalAdapter(
+                api_key=api_key, model=model
+            ),
+            reasoning_adapter=ReasoningAdapter(transport=transport),
+        )
+
     if provider == "cerebras":
         import os
 
@@ -330,7 +354,7 @@ def main() -> int:
     parser.add_argument("--case", type=str, default=None, help="Path to a case JSON file")
     parser.add_argument(
         "--provider",
-        choices=["stub", "cerebras", "gemini"],
+        choices=["stub", "groq", "cerebras", "gemini"],
         default="stub",
         help="LLM provider (stub = offline deterministic demonstration)",
     )
@@ -339,6 +363,7 @@ def main() -> int:
 
     model_defaults = {
         "stub": "offline-stub",
+        "groq": "llama-3.3-70b-versatile",
         "cerebras": "qwen-3.8-27b",
         "gemini": "gemini-3.5-flash-lite",
     }
