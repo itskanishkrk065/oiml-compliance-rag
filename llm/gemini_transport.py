@@ -114,6 +114,9 @@ class GeminiTransport:
         self.retry_policy = (
             retry_policy if retry_policy is not None else RetryPolicy()
         )
+        # Retained for parity with the other transports (in-memory only;
+        # never serialized or logged).
+        self.api_key = api_key
 
         if client is not None:
             self._client = client

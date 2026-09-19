@@ -245,15 +245,25 @@ def build_system_with_keys(
 
     if provider == "gemini":
         from llm.gemini_action_proposal import GeminiActionProposalAdapter
+        from llm.gemini_transport import GeminiTransport
 
         if not api_key:
             raise SystemExit("ERROR: no API key available for Gemini.")
+        # Inject BOTH adapters with the explicit key: without the
+        # reasoning-transport injection, GeminiTransport falls back to
+        # the GEMINI_API_KEY env var and fails with an auth error when
+        # the key came from Settings.
+        transport = GeminiTransport(
+            api_key=api_key, model=model, retry_policy=RetryPolicy()
+        )
         return SystemDAgenticRAG(
             retriever=retriever,
             retrieval_units=units,
-            model=model,
             run_id_prefix="M9-EXP-",
-            action_adapter=GeminiActionProposalAdapter(model=model, api_key=api_key),
+            action_adapter=GeminiActionProposalAdapter(
+                model=model, api_key=api_key
+            ),
+            reasoning_adapter=ReasoningAdapter(transport=transport),
         )
 
     raise SystemExit(f"Unknown provider: {provider}")

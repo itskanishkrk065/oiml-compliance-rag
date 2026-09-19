@@ -635,3 +635,42 @@ class TestEvaluationKeyThreading:
         # Kill the background worker immediately — key threading is already proven.
         with backend._JOBS_LOCK:
             backend._JOBS.pop(job_id, None)
+
+
+def test_build_system_keys_reach_both_adapters_per_provider():
+    """Regression: the resolved key must reach BOTH the action adapter
+    and the reasoning transport for every live provider (the Gemini
+    branch once injected only the action adapter, making evaluation
+    fall back to the env var and fail with an auth error)."""
+    from webapp.backend import build_system_with_keys
+
+    class DummyRetriever:
+        def retrieve(self, query, top_k=10):
+            return []
+
+    def transport_key(system):
+        return getattr(system.reasoning_adapter.transport, "api_key", None)
+
+    def adapter_key(adapter):
+        key = getattr(adapter, "api_key", None)
+        if key is None:
+            key = getattr(getattr(adapter, "_transport", None), "api_key", None)
+        return key
+
+    groq = build_system_with_keys(
+        "groq", "m", DummyRetriever(), [], api_key="gsk-user-key"
+    )
+    assert transport_key(groq) == "gsk-user-key"
+    assert adapter_key(groq.action_adapter) == "gsk-user-key"
+
+    cerebras = build_system_with_keys(
+        "cerebras", "m", DummyRetriever(), [], api_key="csk-user-key"
+    )
+    assert transport_key(cerebras) == "csk-user-key"
+    assert adapter_key(cerebras.action_adapter) == "csk-user-key"
+
+    gemini = build_system_with_keys(
+        "gemini", "m", DummyRetriever(), [], api_key="AIza-user-key"
+    )
+    assert transport_key(gemini) == "AIza-user-key"
+    assert adapter_key(gemini.action_adapter) == "AIza-user-key"

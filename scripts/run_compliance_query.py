@@ -264,17 +264,21 @@ def build_system(provider: str, model: str, retriever, units):
 
         from llm.gemini_action_proposal import GeminiActionProposalAdapter
         from llm.gemini_transport import GeminiTransport
+        from llm.reasoning_adapter import ReasoningAdapter
 
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             print("ERROR: GEMINI_API_KEY is not set.", file=sys.stderr)
             raise SystemExit(1)
+        # Inject the reasoning transport with the explicit key so the
+        # pipeline does not depend on the env var at request time.
+        transport = GeminiTransport(api_key=api_key, model=model)
         return SystemDAgenticRAG(
             retriever=retriever,
             retrieval_units=units,
-            model=model,
             run_id_prefix="M9-EXP-",
             action_adapter=GeminiActionProposalAdapter(model=model, api_key=api_key),
+            reasoning_adapter=ReasoningAdapter(transport=transport),
         )
 
     raise SystemExit(f"Unknown provider: {provider}")
