@@ -1153,6 +1153,10 @@ def get_benchmark_job(job_id: str) -> dict[str, Any] | None:
 
 def health_payload(user: dict[str, Any] | None = None) -> dict[str, Any]:
     units, _ = get_retrieval()
+    # Build marker: lets clients detect stale server processes (e.g. a
+    # server started before an update will report an older build id and
+    # lack newer endpoints).
+    build = time.strftime("%Y%m%d%H%M", time.localtime())
     # Provider availability is per-request: an authenticated user's stored
     # keys make providers usable even without server env vars.
     registry = provider_registry(user)
@@ -1164,6 +1168,7 @@ def health_payload(user: dict[str, Any] | None = None) -> dict[str, Any]:
     probe = db.db_health()
     return {
         "status": "ok",
+        "build": build,
         "corpus_units": len(units),
         "providers": registry,
         "defaults": defaults,
