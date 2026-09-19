@@ -1,0 +1,23 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_b_standalone_llm",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "accuracy_class",
+      "e",
+      "load",
+      "observed_error"
+    ],
+    "explanation": "The instrument is a Class III non-automatic weighing instrument with a verification scale interval (e) of 0.01. The test load of 5.0 corresponds to 500 e (5.0 / 0.01). According to OIML R 76-1:2006 Table 6 (clause 3.5.1), the maximum permissible error (MPE) for Class III in the range 0 <= m <= 500 e is +/- 0.5 e (0.005) for initial verification, and +/- 1.0 e (0.01) for in-service verification. The observed error is 0.005, which is within both the initial verification MPE limit of 0.005 and the in-service MPE limit of 0.01. Therefore, the instrument complies with the requirements.",
+    "traceability_score": 0.4,
+    "hallucination_rate": 0.0,
+    "llm_calls": 1,
+    "retrieval_calls": 0,
+    "latency_seconds": 36.314763417001814,
+    "expected_decision": "PASS"
+  }
+]

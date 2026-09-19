@@ -75,3 +75,20 @@ n = 12 with single runs per configuration: differences of ±1–2 cases between 
 - Configs: `data/experiments/m9_ablation_{gate_off,necessity_off,m7_off}_v1.json` (derived from frozen v2 with explicit in-config change records).
 - Raw + aggregated artifacts under `data/experiments/results/m9_ablation_*_v1/`; benchmark v2 SHA-256 unchanged (`4cd227df…80c23f3`).
 - One API key (owner-supplied), held in a temp file outside the repository and deleted after the experiment block; repo scanned clean.
+
+---
+
+## 6. Strong-model configuration experiment — INCOMPLETE (infrastructure-blocked, provenance preserved)
+
+Two attempts, both terminated cleanly by the bounded API policy with manifests written:
+
+1. **`gemini-3.6-flash`** (`m9_strong_model_v1.json` → `results/m9_strong_model_v1/`): System A completed; System B reached 4/12 cases, then `RetryBudgetExhaustedError` — underlying error `503 UNAVAILABLE, "model is experiencing high demand"` (server-side capacity).
+2. **`gemini-3.5-flash`** (`m9_strong_model_35flash_v1.json` → `results/m9_strong_model_35flash_v1/`): System B reached 1/12, then `QuotaExhaustedError` — underlying error explicit: free-tier quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, **limit 20 requests/day for gemini-3.5-flash**. The experiment needs ~60 calls. Direct REST probes afterwards showed all generation requests on the key hanging (server-side throttling), while the 2.5 model family returns `404 no longer available` despite appearing in `models.list`.
+
+Resume options (owner decision pending):
+
+- **Wait for quota/capacity recovery and run the full experiment** (needs ~60 requests on one model — exceeds one free key's 20/day for 3.5-flash; would need key rotation, multiple days, or a billed key).
+- **Re-scope phase 1 to Systems B + C only** (~23 remaining calls — fits within one or two keys' daily 20-request quotas): answers "does standalone-LLM false certainty shrink with a stronger model?" first; System D on the stronger model follows when quota allows.
+- **Probe alternative newer models** (3.7/3.8/flash-latest) for usable free-tier quotas once capacity returns; record any substitution as a configuration change.
+
+No fabricated results exist; every partial artifact and failure is preserved under its own directory with its manifest.
