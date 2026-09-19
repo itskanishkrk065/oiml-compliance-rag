@@ -10,6 +10,9 @@ __pycache__/
 .claude/
 .vscode/
 
+# Webapp runtime data (cases library, run history)
+webapp/data/
+
 # Never commit secrets
 .env
 *.key

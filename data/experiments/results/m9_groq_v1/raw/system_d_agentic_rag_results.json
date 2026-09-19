@@ -1,0 +1,22 @@
+[
+  {
+    "case_id": "COMP-001",
+    "system_id": "system_d_agentic_rag",
+    "predicted_decision": "PASS",
+    "identified_clauses": [
+      "3.5.1"
+    ],
+    "identified_parameters": [
+      "observed_error",
+      "MPE"
+    ],
+    "iterations": 1,
+    "termination_reason": "computable_criterion_true_supported",
+    "traceability_score": 1.0,
+    "hallucination_rate": 0.0,
+    "llm_calls": 2,
+    "retrieval_calls": 1,
+    "latency_seconds": 2.896709125023335,
+    "expected_decision": "PASS"
+  }
+]
