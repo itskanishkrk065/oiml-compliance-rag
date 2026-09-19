@@ -36,6 +36,12 @@ import re
 import sys
 import threading
 import time
+
+# Build id = module load time (NOT request time). A stale server process
+# keeps the build id of when ITS code was loaded, so clients can detect
+# "old backend code in memory" even though static files are re-read from
+# disk per request.
+BUILD_ID = time.strftime("%Y%m%d%H%M", time.localtime())
 import traceback
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -379,7 +385,17 @@ _NETWORK_MARKERS = (
 def friendly_error(exc: BaseException, provider: str | None = None) -> str:
     """Map a pipeline exception to a short, safe, user-facing message."""
 
-    text = f"{exc}".lower()
+    # Inspect the full exception chain: wrapped API errors (e.g. retry
+    # budget exhausted after repeated 429s) carry the real cause.
+    chain_text = str(exc).lower()
+    cause = exc.__cause__
+    depth = 0
+    while cause is not None and depth < 4:
+        chain_text += " " + str(cause).lower()
+        cause = cause.__cause__
+        depth += 1
+
+    text = chain_text
     name = type(exc).__name__
 
     if isinstance(exc, SystemExit):
@@ -1170,10 +1186,10 @@ def get_benchmark_job(job_id: str) -> dict[str, Any] | None:
 
 def health_payload(user: dict[str, Any] | None = None) -> dict[str, Any]:
     units, _ = get_retrieval()
-    # Build marker: lets clients detect stale server processes (e.g. a
-    # server started before an update will report an older build id and
-    # lack newer endpoints).
-    build = time.strftime("%Y%m%d%H%M", time.localtime())
+    # Build marker: module-load time of the running backend — lets
+    # clients detect stale server processes (a server started before an
+    # update reports an older build id and lacks newer endpoints).
+    build = BUILD_ID
     # Provider availability is per-request: an authenticated user's stored
     # keys make providers usable even without server env vars.
     registry = provider_registry(user)

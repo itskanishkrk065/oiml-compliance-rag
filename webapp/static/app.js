@@ -949,10 +949,31 @@ function applyHealth(h) {
   syncAuthModal();
 }
 
+/* Minimum backend build this frontend expects (YYYYMMDDHHMM, the
+   server's start time). An older build means a stale server process:
+   it serves this NEW frontend from disk but runs OLD backend code in
+   memory — the cause of "Unknown endpoint" and legacy error messages.
+   Bump when backend.py changes behavior. */
+const MIN_BACKEND_BUILD = "202609200500";
+
+function checkBackendFreshness(h) {
+  const banner = $("#stale-server-banner");
+  if (!banner) return;
+  const build = String(h.build || "");
+  if (build && build < MIN_BACKEND_BUILD) {
+    banner.hidden = false;
+    $("#stale-server-detail").textContent =
+      `server build ${build} is older than required ${MIN_BACKEND_BUILD}`;
+  } else {
+    banner.hidden = true;
+  }
+}
+
 async function initHealth() {
   try {
     const h = await api("/api/health", {}, 120000);
     applyHealth(h);
+    checkBackendFreshness(h);
     $("#health-pill").innerHTML = "";
     $("#health-pill").append(el("span", { class: "dot dot-green" }), el("span", { text: "Backend online" }));
     $("#corpus-note").textContent = `corpus: ${h.corpus_units} units · OIML R 76-1:2006`;
