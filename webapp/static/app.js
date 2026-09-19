@@ -1096,8 +1096,7 @@ function stopProgress(success) {
 
 $("#btn-evaluate").addEventListener("click", async () => {
   if (stageTimer) { toast("An evaluation is already running."); return; }
-  let caseObj;
-  try {
+  let caseObj;  try {
     caseObj = collectCase();
     if (!caseObj.query) throw new Error("Add a query before evaluating.");
     if (caseObj.test_case.evidence.length === 0 && !confirm("No evidence attached — continue anyway?")) return;
@@ -1109,13 +1108,14 @@ $("#btn-evaluate").addEventListener("click", async () => {
   const model = $("#model-input").value.trim() || undefined;
   const btn = $("#btn-evaluate");
   btn.disabled = true;
+  const startedAt = Date.now();
   startProgress();
   try {
     const resp = await api("/api/evaluate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider, model, case: caseObj }),
-    });
+    }, 900000);
     stopProgress(Boolean(resp.ok));
     if (!resp.ok) {
       $("#result-placeholder").classList.remove("hidden");
@@ -1128,13 +1128,59 @@ $("#btn-evaluate").addEventListener("click", async () => {
     $("#result-panel").classList.remove("hidden");
     toast("Evaluation complete.", "success");
   } catch (err) {
-    stopProgress(false);
-    $("#result-placeholder").classList.remove("hidden");
-    toast(err.message);
+    const aborted = err.name === "AbortError" || /abort/i.test(String(err.message));
+    if (aborted) {
+      // The server keeps running after a browser-side timeout; live
+      // evaluations can take many minutes under provider rate limits.
+      // Watch History and render the result when it lands.
+      stopProgress(false);
+      toast(
+        "Still processing on the server — live evaluations can take several " +
+        "minutes under rate limits. The result will appear here and in " +
+        "History when it finishes.", "warn");
+      watchRunCompletion(caseObj.case_id, provider, model, startedAt);
+    } else {
+      stopProgress(false);
+      $("#result-placeholder").classList.remove("hidden");
+      toast(err.message);
+    }
   } finally {
     btn.disabled = false;
   }
 });
+
+/* After a timed-out evaluation, poll History until the server-side run
+   completes, then render it automatically (self-healing UX). */
+let runWatcher = null;
+function watchRunCompletion(caseId, provider, modelHint, startedAtMs) {
+  if (runWatcher) clearInterval(runWatcher);
+  const deadline = Date.now() + 12 * 60 * 1000; // watch up to 12 minutes
+  runWatcher = setInterval(async () => {
+    if (Date.now() > deadline) {
+      clearInterval(runWatcher);
+      runWatcher = null;
+      toast("The run is taking unusually long — check the History tab.", "warn");
+      return;
+    }
+    try {
+      const runs = await api("/api/runs", {}, 30000);
+      const match = (runs || []).find((r) =>
+        r.case_id === caseId && r.provider === provider &&
+        Date.parse(r.timestamp + "Z") >= startedAtMs - 60000);
+      if (!match) return;
+      clearInterval(runWatcher);
+      runWatcher = null;
+      const full = await api(`/api/runs/${encodeURIComponent(match.run_id)}`, {}, 30000);
+      const res = full.result || full;
+      renderResult($("#result-panel"), res, full.expected_decision ?? match.expected_decision, {
+        provider: match.provider, model: match.model || modelHint,
+        runId: match.run_id, context: full.retrieved_context || [],
+      });
+      $("#result-panel").classList.remove("hidden");
+      toast("Evaluation complete (recovered from History).", "success");
+    } catch (_) { /* transient polling errors are ignored */ }
+  }, 10000);
+}
 
 /* ---------------- result rendering (shared) ---------------- */
 
