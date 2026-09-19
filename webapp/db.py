@@ -191,6 +191,15 @@ _SCHEMA_STATEMENTS = (
         created_at TIMESTAMPTZ DEFAULT now()
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS provider_keys (
+        user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        key_encrypted TEXT NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT now(),
+        PRIMARY KEY (user_id, provider)
+    )
+    """,
 )
 
 
@@ -433,3 +442,44 @@ def re_fullmatch_safe(run_id: str) -> bool:
     import re
 
     return bool(re.fullmatch(r"[A-Za-z0-9_.-]+", run_id or ""))
+
+
+# --------------------------------------------------------------------------
+# provider keys (user-scoped, encrypted values — see webapp/keys.py)
+# --------------------------------------------------------------------------
+
+def db_upsert_provider_key(user_id: str, provider: str, key_encrypted: str) -> dict[str, Any]:
+    rows = _execute(
+        "/* q:keys_upsert */ INSERT INTO provider_keys (user_id, provider, key_encrypted) "
+        "VALUES (%s, %s, %s) ON CONFLICT (user_id, provider) DO UPDATE SET "
+        "key_encrypted = EXCLUDED.key_encrypted, updated_at = now() "
+        "RETURNING provider, updated_at",
+        (user_id, provider, key_encrypted),
+    )
+    return rows[0] if rows else {"provider": provider, "updated_at": None}
+
+
+def db_list_provider_keys(user_id: str) -> list[dict[str, Any]]:
+    return _execute(
+        "/* q:keys_by_user */ SELECT provider, key_encrypted, updated_at "
+        "FROM provider_keys WHERE user_id = %s ORDER BY provider",
+        (user_id,),
+    )
+
+
+def db_get_provider_key(user_id: str, provider: str) -> dict[str, Any] | None:
+    rows = _execute(
+        "/* q:key_by_provider */ SELECT provider, key_encrypted, updated_at "
+        "FROM provider_keys WHERE user_id = %s AND provider = %s",
+        (user_id, provider),
+    )
+    return rows[0] if rows else None
+
+
+def db_delete_provider_key(user_id: str, provider: str) -> bool:
+    rows = _execute(
+        "/* q:keys_delete */ DELETE FROM provider_keys "
+        "WHERE user_id = %s AND provider = %s RETURNING provider",
+        (user_id, provider),
+    )
+    return bool(rows)

@@ -49,14 +49,15 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.run_compliance_query import (  # noqa: E402
     DEMO_CASE,
-    build_system,
+    StubActionAdapter,
+    StubTransport,
     load_retrieval,
 )
 from scripts.run_m9_experimental_evaluation import (  # noqa: E402
     compute_m9_extended_metrics,
 )
 from evaluation.compliance_metrics import evaluate_system_results  # noqa: E402
-from webapp import auth, db  # noqa: E402
+from webapp import auth, db, keys  # noqa: E402
 
 # --------------------------------------------------------------------------
 # Configuration / storage locations
@@ -143,27 +144,119 @@ def default_model_for(provider_id: str) -> str:
     return fallbacks[0] if fallbacks else ""
 
 
-def provider_is_available(provider_id: str) -> bool:
-    """Availability = API key present in env (stub is always available)."""
+def provider_is_available(
+    provider_id: str, user: dict[str, Any] | None = None
+) -> bool:
+    """Availability = a usable key exists (stub is always available).
+
+    Resolution order: the requesting user's stored key first, then the
+    server environment variable, then unavailable.
+    """
 
     env_key = _PROVIDER_ENV_KEYS.get(provider_id)
     if env_key is None:
         return provider_id in _PROVIDER_LABELS
-    return bool(os.environ.get(env_key))
+    try:
+        value, _ = keys.resolve_key(user, provider_id)
+    except Exception:
+        value = None
+    return bool(value)
 
 
-def provider_registry() -> list[dict[str, Any]]:
+def provider_registry(user: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     registry = []
     for pid in ("stub", "groq", "cerebras", "gemini"):
         registry.append(
             {
                 "id": pid,
                 "label": _PROVIDER_LABELS[pid],
-                "available": provider_is_available(pid),
+                "available": provider_is_available(pid, user),
                 "default_model": default_model_for(pid),
             }
         )
     return registry
+
+
+# --------------------------------------------------------------------------
+# System construction with explicit API keys
+# --------------------------------------------------------------------------
+#
+# scripts/run_compliance_query.py:build_system reads provider keys from the
+# process environment; the console needs per-request keys (user's stored key
+# > env var), so the same adapters/transports are constructed here with an
+# EXPLICIT api_key argument.  Construction mirrors the script exactly (same
+# transports, adapters, retry policy, run-id prefixes) — only the key source
+# differs.
+
+
+def build_system_with_keys(
+    provider: str,
+    model: str,
+    retriever: Any,
+    units: list[dict[str, Any]],
+    api_key: str | None = None,
+):
+    from evaluation.system_d_agentic_rag import SystemDAgenticRAG
+    from llm.api_retry import RetryPolicy
+    from llm.reasoning_adapter import ReasoningAdapter
+
+    if provider == "stub":
+        return SystemDAgenticRAG(
+            retriever=retriever,
+            retrieval_units=units,
+            run_id_prefix="DEMO-",
+            action_adapter=StubActionAdapter(),
+            reasoning_adapter=ReasoningAdapter(transport=StubTransport()),
+        )
+
+    if provider == "groq":
+        from llm.groq_action_proposal import GroqActionProposalAdapter
+        from llm.groq_transport import GroqTransport
+
+        if not api_key:
+            raise SystemExit("ERROR: no API key available for Groq.")
+        transport = GroqTransport(
+            api_key=api_key, model=model, retry_policy=RetryPolicy()
+        )
+        return SystemDAgenticRAG(
+            retriever=retriever,
+            retrieval_units=units,
+            run_id_prefix="M9-GRQ-",
+            action_adapter=GroqActionProposalAdapter(api_key=api_key, model=model),
+            reasoning_adapter=ReasoningAdapter(transport=transport),
+        )
+
+    if provider == "cerebras":
+        from llm.cerebras_action_proposal import CerebrasActionProposalAdapter
+        from llm.cerebras_transport import CerebrasTransport
+
+        if not api_key:
+            raise SystemExit("ERROR: no API key available for Cerebras.")
+        transport = CerebrasTransport(
+            api_key=api_key, model=model, retry_policy=RetryPolicy()
+        )
+        return SystemDAgenticRAG(
+            retriever=retriever,
+            retrieval_units=units,
+            run_id_prefix="M9-CBR-",
+            action_adapter=CerebrasActionProposalAdapter(api_key=api_key, model=model),
+            reasoning_adapter=ReasoningAdapter(transport=transport),
+        )
+
+    if provider == "gemini":
+        from llm.gemini_action_proposal import GeminiActionProposalAdapter
+
+        if not api_key:
+            raise SystemExit("ERROR: no API key available for Gemini.")
+        return SystemDAgenticRAG(
+            retriever=retriever,
+            retrieval_units=units,
+            model=model,
+            run_id_prefix="M9-EXP-",
+            action_adapter=GeminiActionProposalAdapter(model=model, api_key=api_key),
+        )
+
+    raise SystemExit(f"Unknown provider: {provider}")
 
 
 # --------------------------------------------------------------------------
@@ -773,12 +866,31 @@ def run_evaluation(
     if not model:
         model = default_model_for(provider)
 
+    # Resolve the API key BEFORE building anything: user's stored key
+    # first, then the server environment.  Never echoed in errors.
+    api_key: str | None = None
+    if provider != "stub":
+        try:
+            api_key, _key_source = keys.resolve_key(user, provider)
+        except db.DbUnavailable:
+            api_key = None
+        if not api_key:
+            env_name = keys.ENV_KEYS.get(provider, f"{provider.upper()}_API_KEY")
+            return {
+                "ok": False,
+                "error": (
+                    f"No API key available for {provider} — save one in "
+                    f"Settings, or ask the operator to set {env_name} on "
+                    "the server."
+                ),
+            }
+
     try:
         units, retriever = get_retrieval()
         # Fresh system per evaluation: pipeline adapters are stateful
         # (stub proposes RETRIEVE only once), and live systems are cheap
         # to construct.  The retriever itself is the shared singleton.
-        system = build_system(provider, model, retriever, units)
+        system = build_system_with_keys(provider, model, retriever, units, api_key)
         result = system.evaluate_case(case)
     except (Exception, SystemExit) as exc:
         return {"ok": False, "error": friendly_error(exc, provider)}
@@ -849,6 +961,22 @@ def start_benchmark_job(
     else:
         selected = list(benchmark_cases)
 
+    # Resolve the API key up front (user key > env) so the job cannot start
+    # halfway and die on a missing credential.
+    api_key: str | None = None
+    if provider != "stub":
+        try:
+            api_key, _key_source = keys.resolve_key(user, provider)
+        except db.DbUnavailable:
+            api_key = None
+        if not api_key:
+            env_name = keys.ENV_KEYS.get(provider, f"{provider.upper()}_API_KEY")
+            raise WebAppError(
+                f"No API key available for {provider} — save one in "
+                f"Settings, or ask the operator to set {env_name} on "
+                "the server."
+            )
+
     job_id = "job-" + uuid.uuid4().hex[:12]
     job = {
         "job_id": job_id,
@@ -872,7 +1000,7 @@ def start_benchmark_job(
 
     thread = threading.Thread(
         target=_benchmark_worker,
-        args=(job_id, provider, model, selected, root, user),
+        args=(job_id, provider, model, selected, root, user, api_key),
         daemon=True,
         name=f"benchmark-{job_id}",
     )
@@ -887,6 +1015,7 @@ def _benchmark_worker(
     benchmark_cases: list[dict[str, Any]],
     root: str | Path | None,
     user: dict[str, Any] | None = None,
+    api_key: str | None = None,
 ) -> None:
     """Runs all cases sequentially on ONE system (pipeline is not
     thread-safe per system; live providers may rate-limit — per-case errors
@@ -898,7 +1027,7 @@ def _benchmark_worker(
     # ONE system for the whole job, cases run strictly sequentially.
     try:
         units, retriever = get_retrieval()
-        system = build_system(provider, model, retriever, units)
+        system = build_system_with_keys(provider, model, retriever, units, api_key)
     except (Exception, SystemExit) as exc:
         with _JOBS_LOCK:
             job["status"] = "done"
@@ -1022,12 +1151,15 @@ def get_benchmark_job(job_id: str) -> dict[str, Any] | None:
 # --------------------------------------------------------------------------
 
 
-def health_payload() -> dict[str, Any]:
+def health_payload(user: dict[str, Any] | None = None) -> dict[str, Any]:
     units, _ = get_retrieval()
-    registry = provider_registry()
+    # Provider availability is per-request: an authenticated user's stored
+    # keys make providers usable even without server env vars.
+    registry = provider_registry(user)
+    preferred = "groq" if provider_is_available("groq", user) else "stub"
     defaults = {
-        "provider": "groq" if provider_is_available("groq") else "stub",
-        "model": default_model_for("groq" if provider_is_available("groq") else "stub"),
+        "provider": preferred,
+        "model": default_model_for(preferred),
     }
     probe = db.db_health()
     return {
@@ -1040,6 +1172,61 @@ def health_payload() -> dict[str, Any]:
             "storage_mode": "cloud" if probe["connected"] else "local",
         },
     }
+
+
+# --------------------------------------------------------------------------
+# Provider-keys API payload builders (pure — the HTTP layer adds cookies)
+# --------------------------------------------------------------------------
+
+KEYS_SIGN_IN_MESSAGE = "Sign in to manage provider API keys."
+KEYS_DB_DOWN_MESSAGE = (
+    "Account service is unavailable — provider keys cannot be reached. "
+    "Try again shortly."
+)
+
+
+def keys_listing_payload(user: dict[str, Any] | None) -> list[dict[str, Any]] | dict[str, Any]:
+    """[{provider, set, masked, updated_at, source, env_set}] or error dict."""
+
+    if user is None:
+        return {"error": KEYS_SIGN_IN_MESSAGE, "status": 401}
+    try:
+        ensure_db_initialized()
+        return keys.list_keys(_user_id(user))
+    except db.DbUnavailable:
+        return {"error": KEYS_DB_DOWN_MESSAGE, "status": 503, "db_down": True}
+
+
+def keys_save_payload(
+    user: dict[str, Any] | None, provider: Any, key: Any
+) -> dict[str, Any]:
+    if user is None:
+        return {"error": KEYS_SIGN_IN_MESSAGE, "status": 401}
+    try:
+        ensure_db_initialized()
+        entry = keys.save_key(_user_id(user), provider, key)
+    except db.DbUnavailable:
+        return {"error": KEYS_DB_DOWN_MESSAGE, "status": 503, "db_down": True}
+    except keys.KeysError as exc:
+        return {"error": str(exc), "status": exc.status}
+    return {"ok": True, **entry}
+
+
+def keys_delete_payload(
+    user: dict[str, Any] | None, provider: str
+) -> dict[str, Any]:
+    if user is None:
+        return {"error": KEYS_SIGN_IN_MESSAGE, "status": 401}
+    try:
+        ensure_db_initialized()
+        deleted = keys.delete_key(_user_id(user), provider)
+    except db.DbUnavailable:
+        return {"error": KEYS_DB_DOWN_MESSAGE, "status": 503, "db_down": True}
+    except keys.KeysError as exc:
+        return {"error": str(exc), "status": exc.status}
+    if not deleted:
+        return {"error": f"No saved key for '{provider}'.", "status": 404}
+    return {"ok": True, "deleted": provider}
 
 
 # --------------------------------------------------------------------------
@@ -1150,7 +1337,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             elif path.startswith("/static/"):
                 self._serve_static(path[len("/static/"):])
             elif path == "/api/health":
-                self._send_json(health_payload())
+                self._send_json(health_payload(self._auth_user()))
             elif path == "/api/auth/me":
                 self._send_json(auth_me_payload(self._auth_user()))
             elif path == "/api/demo-case":
@@ -1193,6 +1380,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                     self._send_error_json("Job not found.", 404)
                 else:
                     self._send_json(job)
+            elif path == "/api/keys":
+                payload = keys_listing_payload(self._auth_user())
+                if isinstance(payload, dict):
+                    self._send_error_json(payload["error"], payload["status"])
+                else:
+                    self._send_json(payload)
             else:
                 self._send_error_json(f"Unknown endpoint: {path}", 404)
         except WebAppError as exc:
@@ -1294,6 +1487,14 @@ class ApiHandler(BaseHTTPRequestHandler):
                         {**record, "storage": storage},
                         extra_headers=[("X-OIML-Storage", storage)],
                     )
+            elif path == "/api/keys":
+                self._require_json_content_type()
+                user = self._auth_user()
+                body = self._read_json_body()
+                if not isinstance(body, dict):
+                    raise WebAppError("Request body must be a JSON object.", 400)
+                payload = keys_save_payload(user, body.get("provider"), body.get("key"))
+                self._send_json(payload, status=payload.get("status", 200))
             else:
                 self._send_error_json(f"Unknown endpoint: {path}", 404)
         except WebAppError as exc:
@@ -1315,6 +1516,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                     )
                 else:
                     self._send_error_json("Case not found.", 404)
+            elif re.fullmatch(r"/api/keys/[^/]+", path):
+                user = self._auth_user()
+                provider = path.rsplit("/", 1)[-1]
+                payload = keys_delete_payload(user, provider)
+                self._send_json(payload, status=payload.get("status", 200))
             else:
                 self._send_error_json(f"Unknown endpoint: {path}", 404)
         except WebAppError as exc:

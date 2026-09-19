@@ -12,8 +12,17 @@ const EVIDENCE_TYPES = [
   "software_record", "data_record", "physical_examination", "other",
 ];
 
+const KEY_PROVIDERS = [
+  { id: "groq", name: "Groq", hint: "Groq keys usually start with gsk_" },
+  { id: "cerebras", name: "Cerebras", hint: "Cerebras keys usually start with csk-" },
+  { id: "gemini", name: "Gemini", hint: "Gemini keys usually start with AIza" },
+];
+
 const FETCH_TIMEOUT_MS = 180000; // generous: live cases may take ~2 min
 const POLL_MS = 1500;
+
+const ICON_LOAD = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h11M12.5 6.5 18 12l-5.5 5.5"/></svg>';
+const ICON_TRASH = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M6.8 7l.9 12.2A1.4 1.4 0 0 0 9.1 20.5h5.8a1.4 1.4 0 0 0 1.4-1.3L17.2 7"/></svg>';
 
 /* ---------------- utilities ---------------- */
 
@@ -22,6 +31,7 @@ function el(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "class") node.className = v;
     else if (k === "text") node.textContent = v;
+    else if (k === "html") node.innerHTML = v;
     else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v);
   }
@@ -41,7 +51,7 @@ function toast(message, kind = "error") {
   }, 6000);
 }
 
-async function api(path, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+async function apiMeta(path, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let resp;
@@ -60,7 +70,12 @@ async function api(path, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   if (!resp.ok) {
     throw new Error((body && body.error) || `Request failed (${resp.status})`);
   }
-  return body;
+  return { data: body, storage: resp.headers.get("X-OIML-Storage") };
+}
+
+async function api(path, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const { data } = await apiMeta(path, options, timeoutMs);
+  return data;
 }
 
 function parseScalar(raw) {
@@ -97,6 +112,11 @@ const state = {
   benchCases: [],
   activeJobTimer: null,
   jobRendered: null,
+  keys: { auth: false, loaded: false, entries: [] },
+  libraryCases: [],
+  runCases: [],
+  storage: { cases: null, runs: null },
+  filters: { library: "", history: "" },
   auth: {
     authenticated: false,
     email: null,
@@ -158,6 +178,7 @@ function initConsole() {
     test_case: { instrument: {}, test_data: {}, evidence: [] },
   });
   $("#evidence-list").append(evidenceCard());
+  syncEvidenceCount();
   initBenchSelect().then(() => initBenchmarkChecklist());
 }
 
@@ -210,8 +231,11 @@ $("#auth-area").addEventListener("click", async (ev) => {
     state.auth.authenticated = false;
     state.auth.email = null;
     state.auth.guest = false;
+    state.keys = { auth: false, loaded: true, entries: [] };
     try { sessionStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
     applyRoute();
+    renderSettings();
+    updateProviderHints();
     toast("Signed out.", "success");
   } else if (btn.id === "btn-exit-guest") {
     state.auth.guest = false;
@@ -240,33 +264,77 @@ async function initAuth() {
 
 let authMode = "signin";
 
+function authCopy(mode) {
+  return mode === "signup"
+    ? { title: "Create your account", submit: "Create account", loading: "Creating account…" }
+    : { title: "Welcome back", submit: "Sign in", loading: "Signing in…" };
+}
+
+function clearFieldError(input, errEl) {
+  errEl.classList.add("hidden");
+  errEl.textContent = "";
+  input.classList.remove("invalid");
+}
+
+function setFieldError(input, errEl, message) {
+  errEl.textContent = message;
+  errEl.classList.remove("hidden");
+  input.classList.add("invalid");
+}
+
+function clearAuthErrors() {
+  clearFieldError($("#auth-email"), $("#auth-email-err"));
+  clearFieldError($("#auth-password"), $("#auth-password-err"));
+  const box = $("#auth-error");
+  box.textContent = "";
+  box.classList.add("hidden");
+}
+
+function showAuthError(message) {
+  const box = $("#auth-error");
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
+function syncAuthModal() {
+  const copy = authCopy(authMode);
+  $("#auth-title").textContent = copy.title;
+  $("#auth-submit-label").textContent = copy.submit;
+  $$(".auth-tab").forEach((t) => {
+    const active = t.dataset.tab === authMode;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  const pw = $("#auth-password");
+  pw.setAttribute("autocomplete", authMode === "signup" ? "new-password" : "current-password");
+  $("#auth-guest-row").classList.toggle("hidden", !state.auth.dbDown);
+}
+
+function resetAuthPasswordVisibility() {
+  $("#auth-password").type = "password";
+  $("#auth-pw-toggle").classList.remove("revealed");
+  $("#auth-pw-toggle").setAttribute("aria-label", "Show password");
+}
+
 function openAuth(mode) {
   authMode = mode === "signup" ? "signup" : "signin";
   syncAuthModal();
-  $("#auth-error").classList.add("hidden");
+  clearAuthErrors();
+  resetAuthPasswordVisibility();
   $("#auth-password").value = "";
   $("#auth-backdrop").classList.remove("hidden");
-  $("#auth-email").focus();
+  setTimeout(() => $("#auth-email").focus(), 40);
 }
 
 function closeAuth() {
   $("#auth-backdrop").classList.add("hidden");
 }
 
-function syncAuthModal() {
-  $("#auth-title").textContent = authMode === "signup" ? "Create account" : "Sign in";
-  $$(".auth-tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === authMode));
-  const submit = $("#auth-submit");
-  submit.textContent = authMode === "signup" ? "Create account" : "Sign in";
-  submit.disabled = false;
-  $("#auth-guest-row").classList.toggle("hidden", !state.auth.dbDown);
-}
-
 $$(".auth-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    authMode = tab.dataset.tab;
+    authMode = tab.dataset.tab === "signup" ? "signup" : "signin";
     syncAuthModal();
-    $("#auth-error").classList.add("hidden");
+    clearAuthErrors();
   });
 });
 
@@ -275,6 +343,16 @@ $("#cta-signin").addEventListener("click", () => openAuth("signin"));
 $("#auth-close").addEventListener("click", closeAuth);
 $("#auth-backdrop").addEventListener("click", (ev) => {
   if (ev.target === $("#auth-backdrop")) closeAuth();
+});
+
+$("#auth-pw-toggle").addEventListener("click", () => {
+  const input = $("#auth-password");
+  const btn = $("#auth-pw-toggle");
+  const reveal = input.type === "password";
+  input.type = reveal ? "text" : "password";
+  btn.classList.toggle("revealed", reveal);
+  btn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+  input.focus();
 });
 
 $("#auth-guest").addEventListener("click", (ev) => {
@@ -286,29 +364,35 @@ $("#auth-guest").addEventListener("click", (ev) => {
   toast("Offline guest mode — cases and runs stay on this machine.", "success");
 });
 
-function showAuthError(message) {
-  const box = $("#auth-error");
-  box.textContent = message;
-  box.classList.remove("hidden");
-}
-
 $("#auth-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  clearAuthErrors();
   const email = $("#auth-email").value.trim();
   const password = $("#auth-password").value;
 
-  const problems = [];
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push("Enter a valid email address.");
-  if (!password) problems.push("Enter your password.");
-  else if (authMode === "signup" && password.length < 8) problems.push("Password must be at least 8 characters.");
-  if (problems.length) {
-    showAuthError(problems.join(" "));
+  let firstBad = null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setFieldError($("#auth-email"), $("#auth-email-err"), "Enter a valid email address.");
+    firstBad = firstBad || $("#auth-email");
+  }
+  if (!password) {
+    setFieldError($("#auth-password"), $("#auth-password-err"), "Enter your password.");
+    firstBad = firstBad || $("#auth-password");
+  } else if (authMode === "signup" && password.length < 8) {
+    setFieldError($("#auth-password"), $("#auth-password-err"), "Password must be at least 8 characters.");
+    firstBad = firstBad || $("#auth-password");
+  }
+  if (firstBad) {
+    firstBad.focus();
     return;
   }
 
   const submit = $("#auth-submit");
+  const label = $("#auth-submit-label");
+  const copy = authCopy(authMode);
   submit.disabled = true;
-  submit.textContent = authMode === "signup" ? "Creating account…" : "Signing in…";
+  submit.classList.add("loading");
+  label.textContent = copy.loading;
   try {
     const resp = await api(`/api/auth/${authMode === "signup" ? "signup" : "login"}`, {
       method: "POST",
@@ -322,12 +406,15 @@ $("#auth-form").addEventListener("submit", async (ev) => {
     try { sessionStorage.removeItem(GUEST_KEY); } catch { /* unavailable */ }
     closeAuth();
     applyRoute();
+    await loadKeys();
+    updateProviderHints();
     toast(authMode === "signup" ? "Account created — welcome." : "Signed in.", "success");
   } catch (err) {
     showAuthError(err.message);
   } finally {
     submit.disabled = false;
-    submit.textContent = authMode === "signup" ? "Create account" : "Sign in";
+    submit.classList.remove("loading");
+    label.textContent = copy.submit;
   }
 });
 
@@ -340,6 +427,7 @@ $("#nav").addEventListener("click", (ev) => {
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${btn.dataset.view}`));
   if (btn.dataset.view === "library") refreshLibrary();
   if (btn.dataset.view === "history") refreshRuns();
+  if (btn.dataset.view === "settings") renderSettings();
 });
 
 /* ---------------- KV row editors ---------------- */
@@ -347,7 +435,7 @@ $("#nav").addEventListener("click", (ev) => {
 function kvRow(key = "", value = "") {
   const k = el("input", { type: "text", value: key, placeholder: "key", spellcheck: "false" });
   const v = el("input", { type: "text", value: value, placeholder: "value", spellcheck: "false" });
-  const del = el("button", { class: "icon-btn", type: "button", title: "Remove", onclick: () => row.remove() }, "×");
+  const del = el("button", { class: "icon-btn danger", type: "button", title: "Remove", onclick: () => row.remove() }, "×");
   const row = el("div", { class: "kv-row" }, k, v, del);
   return row;
 }
@@ -383,12 +471,19 @@ $$(".add-kv").forEach((btn) => {
 
 /* ---------------- evidence editor ---------------- */
 
+function syncEvidenceCount() {
+  const note = $("#evidence-count");
+  if (!note) return;
+  const n = $$("#evidence-list .evidence-card").length;
+  note.textContent = n ? `${n} entr${n === 1 ? "y" : "ies"}` : "";
+}
+
 function evidenceCard(ev = {}) {
   const idIn = el("input", { type: "text", value: ev.evidence_id ?? "", placeholder: "evidence_id", spellcheck: "false" });
   const typeSel = el("select", {},
     ...EVIDENCE_TYPES.map((t) => el("option", { value: t, text: t, selected: t === (ev.evidence_type ?? "test_record") })));
   const descIn = el("input", { type: "text", value: ev.description ?? "", placeholder: "description", spellcheck: "false" });
-  const del = el("button", { class: "icon-btn", type: "button", title: "Remove evidence", onclick: () => card.remove() }, "×");
+  const del = el("button", { class: "icon-btn danger", type: "button", title: "Remove evidence", onclick: () => { card.remove(); syncEvidenceCount(); } }, "×");
 
   const dataBox = el("div", { class: "kv" });
   const card = el("div", { class: "evidence-card" },
@@ -400,7 +495,7 @@ function evidenceCard(ev = {}) {
     ),
     el("p", { class: "ev-data-label", text: "Data" }),
     dataBox,
-    el("button", { class: "btn tiny ghost", type: "button", text: "+ data field", onclick: () => dataBox.append(kvRow()) }),
+    el("button", { class: "link-add", type: "button", text: "+ data field", onclick: () => dataBox.append(kvRow()) }),
   );
   loadKv(dataBox, ev.data ?? {});
   return card;
@@ -408,6 +503,7 @@ function evidenceCard(ev = {}) {
 
 $("#btn-add-evidence").addEventListener("click", () => {
   $("#evidence-list").append(evidenceCard());
+  syncEvidenceCount();
 });
 
 function readEvidence() {
@@ -448,11 +544,148 @@ function loadCaseIntoEditor(caseObj, { keepCaseId = false } = {}) {
   loadKv($("#kv-testdata"), tc.test_data ?? {});
   $("#evidence-list").innerHTML = "";
   for (const ev of tc.evidence ?? []) $("#evidence-list").append(evidenceCard(ev));
+  if ((tc.evidence ?? []).length === 0) $("#evidence-list").append(evidenceCard());
   const cid = caseObj.case_id ?? tc.case_id ?? "";
   if (!keepCaseId || cid) $("#in-case-id").value = cid;
+  syncEvidenceCount();
+}
+
+/* ---------------- provider keys (settings) ---------------- */
+
+async function loadKeys() {
+  if (!state.auth.authenticated) {
+    state.keys = { auth: false, loaded: true, entries: [] };
+    return;
+  }
+  try {
+    const entries = await api("/api/keys", {}, 30000);
+    state.keys = { auth: true, loaded: true, entries: Array.isArray(entries) ? entries : [] };
+  } catch (err) {
+    state.keys = { auth: false, loaded: true, entries: [] };
+    if (!/sign in/i.test(String(err.message))) {
+      toast(`Could not load provider keys: ${err.message}`);
+    }
+  }
+}
+
+function keyEntryFor(pid) {
+  return state.keys.entries.find((e) => e.provider === pid) || null;
+}
+
+function renderSettings() {
+  const grid = $("#keys-grid");
+  if (!grid) return;
+  const guest = !state.auth.authenticated;
+  const note = $("#settings-guest-note");
+  if (note) note.classList.toggle("hidden", !guest);
+  grid.innerHTML = "";
+  for (const meta of KEY_PROVIDERS) {
+    const entry = keyEntryFor(meta.id);
+    const saved = Boolean(entry && entry.set);
+    const envSet = Boolean(entry && entry.env_set);
+
+    let dotCls = "kdot";
+    let srcText = "not set";
+    let srcCls = "key-src";
+    if (saved) { dotCls += " ok"; srcText = "your saved key"; srcCls += " ok"; }
+    else if (envSet) { dotCls += " env"; srcText = "server environment"; }
+
+    const input = el("input", {
+      type: "password", placeholder: guest ? "sign in to save a key" : "paste new key",
+      spellcheck: "false", autocomplete: "off", "data-provider": meta.id,
+    });
+    const saveBtn = el("button", { class: "btn tiny", type: "button", text: "Save" });
+    const removeBtn = el("button", { class: "btn tiny ghost", type: "button", text: "Remove" });
+
+    const masked = saved
+      ? el("span", { class: "key-masked", text: entry.masked || "••••" })
+      : el("span", { class: "key-masked unset", text: envSet ? "no saved key — using server environment" : "not set" });
+    const updated = saved && entry.updated_at
+      ? el("span", { class: "key-updated", text: `updated ${fmtTime(entry.updated_at)}` })
+      : el("span", { class: "key-updated", text: "" });
+
+    if (guest) {
+      input.disabled = true;
+      saveBtn.disabled = true;
+      removeBtn.disabled = true;
+    } else {
+      saveBtn.addEventListener("click", () => saveProviderKey(meta.id, input, saveBtn));
+      removeBtn.addEventListener("click", () => removeProviderKey(meta.id, removeBtn));
+      if (!saved) removeBtn.disabled = true;
+    }
+
+    grid.append(el("div", { class: "key-card" },
+      el("div", { class: "key-head" },
+        el("span", { class: "key-name" }, el("span", { class: dotCls }), meta.name),
+        el("span", { class: srcCls, text: srcText }),
+      ),
+      el("div", { class: "key-masked-row" }, masked, updated),
+      el("div", { class: "key-form-row" }, input, saveBtn, removeBtn),
+      el("p", { class: "key-hint", text: `${meta.hint} · stored encrypted, shown masked` }),
+    ));
+  }
+}
+
+async function saveProviderKey(pid, input, btn) {
+  const value = input.value;
+  if (!value.trim()) {
+    toast("Paste a key first.");
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const resp = await api("/api/keys", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: pid, key: value }),
+    }, 30000);
+    input.value = "";
+    await loadKeys();
+    renderSettings();
+    updateProviderHints();
+    toast(`Key saved for ${pid} — ${resp.masked}.`, "success");
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function removeProviderKey(pid, btn) {
+  btn.disabled = true;
+  try {
+    await api(`/api/keys/${encodeURIComponent(pid)}`, { method: "DELETE" }, 30000);
+    await loadKeys();
+    renderSettings();
+    updateProviderHints();
+    toast(`Key removed for ${pid} — falling back to the server environment (if set).`, "success");
+  } catch (err) {
+    toast(err.message);
+    btn.disabled = false;
+  }
 }
 
 /* ---------------- providers ---------------- */
+
+function providerHintText(pid) {
+  if (!pid || pid === "stub") return "";
+  const entry = keyEntryFor(pid);
+  if (entry && entry.set) return "Using your saved key — encrypted at rest.";
+  if (state.keys.loaded && !state.keys.auth) {
+    const p = state.providers.find((x) => x.id === pid);
+    if (p && p.available) return "Using a key from the server environment.";
+  } else if (entry && entry.env_set) {
+    return "Using a key from the server environment.";
+  }
+  return "No key set — add one in Settings to use this provider.";
+}
+
+function updateProviderHints() {
+  const evalHint = $("#provider-hint");
+  if (evalHint) evalHint.textContent = providerHintText($("#provider-select")?.value);
+  const benchHint = $("#bench-provider-hint");
+  if (benchHint) benchHint.textContent = providerHintText($("#bench-provider")?.value);
+}
 
 function fillProviderSelect(sel, hintEl) {
   sel.innerHTML = "";
@@ -460,12 +693,7 @@ function fillProviderSelect(sel, hintEl) {
     const label = `${p.label}${p.available ? "" : " — key not set"}`;
     sel.append(el("option", { value: p.id, text: label, disabled: !p.available }));
   }
-  if (hintEl) {
-    const cur = state.providers.find((p) => p.id === sel.value);
-    hintEl.textContent = cur && !cur.available
-      ? "This provider needs its API key environment variable."
-      : "";
-  }
+  if (hintEl) hintEl.textContent = providerHintText(sel.value);
 }
 
 function bindModelToProvider(providerSel, modelInput) {
@@ -484,14 +712,13 @@ async function initHealth() {
     state.providers = h.providers;
     state.defaults = h.defaults;
 
-    $("#provider-select").value = h.defaults.provider;
     fillProviderSelect($("#provider-select"), $("#provider-hint"));
     $("#provider-select").value = h.defaults.provider;
     bindModelToProvider($("#provider-select"), $("#model-input"));
     $("#model-input").value = h.defaults.model;
 
     const benchSel = $("#bench-provider");
-    fillProviderSelect(benchSel);
+    fillProviderSelect(benchSel, $("#bench-provider-hint"));
     benchSel.value = h.defaults.provider;
     bindModelToProvider(benchSel, $("#bench-model"));
 
@@ -511,12 +738,8 @@ async function initHealth() {
   }
 }
 
-$("#provider-select").addEventListener("providerchange", () => {
-  const cur = state.providers.find((p) => p.id === $("#provider-select").value);
-  $("#provider-hint").textContent = cur && !cur.available
-    ? "This provider needs its API key environment variable."
-    : "";
-});
+$("#provider-select").addEventListener("providerchange", updateProviderHints);
+$("#bench-provider").addEventListener("providerchange", updateProviderHints);
 
 /* ---------------- benchmark example loader ---------------- */
 
@@ -712,6 +935,14 @@ function contextList(context) {
     )));
 }
 
+function verifyCard(title, text) {
+  return el("div", { class: "verify-card" },
+    el("span", { class: "tick", text: "✓" }),
+    el("b", { text: title }),
+    el("span", { text }),
+  );
+}
+
 function renderResult(container, result, expected, meta = {}) {
   container.innerHTML = "";
 
@@ -725,27 +956,24 @@ function renderResult(container, result, expected, meta = {}) {
   container.append(
     decisionBanner(result, expected),
     statGrid(result),
-    el("div", { class: "card" },
-      el("div", { class: "card-head" }, el("h3", { text: "Applicable clauses" })),
-      el("div", { class: "chip-row" }, ...clauses)),
-    el("div", { class: "card" },
-      el("div", { class: "card-head" }, el("h3", { text: "Identified parameters" })),
-      el("div", { class: "chip-row" }, ...params)),
-    el("div", { class: "card" },
-      el("div", { class: "card-head" }, el("h3", { text: "Retrieved context (top 8, hybrid retrieval)" })),
-      contextList(meta.context)),
-    el("div", { class: "card" },
-      el("div", { class: "card-head" }, el("h3", { text: "Deterministic verification layers" })),
-      el("div", { class: "layer-list" },
-        el("div", { class: "layer" }, el("span", { class: "tick", text: "✓" }),
-          el("div", {}, el("b", { text: "M5.7 — Reasoning validation" }),
-            el("span", { text: " schema, applicability and criterion structure validated deterministically" }))),
-        el("div", { class: "layer" }, el("span", { class: "tick", text: "✓" }),
-          el("div", {}, el("b", { text: "M7 — Evidence verification" }),
-            el("span", { text: " required evidence present, typed, and bound to parameters" }))),
-        el("div", { class: "layer" }, el("span", { class: "tick", text: "✓" }),
-          el("div", {}, el("b", { text: "M3 — Deterministic evaluation" }),
-            el("span", { text: " three-valued logic over computable criteria — no LLM in the final decision" }))))),
+    el("div", { class: "result-cols" },
+      el("div", { class: "col-stack" },
+        el("div", { class: "card" },
+          el("div", { class: "card-head" }, el("h3", { text: "Applicable clauses" })),
+          el("div", { class: "chip-row" }, ...clauses)),
+        el("div", { class: "card" },
+          el("div", { class: "card-head" }, el("h3", { text: "Identified parameters" })),
+          el("div", { class: "chip-row" }, ...params)),
+      ),
+      el("div", { class: "card" },
+        el("div", { class: "card-head" }, el("h3", { text: "Retrieved context" }),
+          el("span", { class: "card-note", text: "top 8 · hybrid retrieval · clause ids" })),
+        contextList(meta.context)),
+    ),
+    el("div", { class: "verify-grid" },
+      verifyCard("M5.7 — Reasoning validation", "Schema, applicability and criterion structure validated deterministically."),
+      verifyCard("M7 — Evidence verification", "Required evidence present, typed, and bound to parameters."),
+      verifyCard("M3 — Deterministic evaluation", "Three-valued logic over computable criteria — no LLM in the final decision.")),
   );
 
   if (meta.provider || meta.runId) {
@@ -756,74 +984,141 @@ function renderResult(container, result, expected, meta = {}) {
 
 /* ---------------- case library ---------------- */
 
-async function refreshLibrary() {
-  try {
-    const cases = await api("/api/cases");
-    const tbody = $("#library-table tbody");
-    tbody.innerHTML = "";
-    $("#library-empty").classList.toggle("hidden", cases.length > 0);
-    for (const rec of cases) {
-      const c = rec.case ?? {};
-      const loadBtn = el("button", { class: "btn tiny", text: "Load →", onclick: async () => {
+function skeletonRows(tbody, cols, rows = 4) {
+  tbody.innerHTML = "";
+  const widths = ["w-60", "w-80", "w-100", "w-80"];
+  for (let i = 0; i < rows; i++) {
+    const tr = el("tr", { class: "skel-row" });
+    for (let c = 0; c < cols; c++) {
+      tr.append(el("td", {}, el("span", { class: `skel ${widths[(i + c) % widths.length]}` })));
+    }
+    tbody.append(tr);
+  }
+}
+
+function renderLibrary() {
+  const filter = (state.filters.library || "").trim().toLowerCase();
+  const all = state.libraryCases || [];
+  const cases = filter
+    ? all.filter((rec) => {
+        const c = rec.case ?? {};
+        return `${c.case_id ?? ""} ${c.query ?? ""}`.toLowerCase().includes(filter);
+      })
+    : all;
+  const tbody = $("#library-table tbody");
+  tbody.innerHTML = "";
+  $("#library-empty").classList.toggle("hidden", cases.length > 0);
+  $("#library-count").textContent = `${cases.length} case${cases.length === 1 ? "" : "s"}`;
+  for (const rec of cases) {
+    const c = rec.case ?? {};
+    const loadBtn = el("button", {
+      class: "icon-btn", type: "button", title: "Load into editor", html: ICON_LOAD,
+      onclick: async () => {
         loadCaseIntoEditor(c);
         $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === "evaluate"));
         $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-evaluate"));
         toast(`Loaded ${c.case_id ?? "case"} into the editor.`, "success");
-      } });
-      const delBtn = el("button", { class: "btn tiny danger", text: "Delete", onclick: async () => {
+      },
+    });
+    const delBtn = el("button", {
+      class: "icon-btn danger", type: "button", title: "Delete case", html: ICON_TRASH,
+      onclick: async () => {
         try {
           await api(`/api/cases/${encodeURIComponent(rec.uid)}`, { method: "DELETE" }, 30000);
           toast("Case deleted.", "success");
           refreshLibrary();
         } catch (err) { toast(err.message); }
-      } });
-      tbody.append(el("tr", {},
-        el("td", { class: "mono", text: fmtTime(rec.saved_at) }),
-        el("td", { class: "mono", text: c.case_id ?? "—" }),
-        el("td", { class: "truncate", title: c.query ?? "", text: truncate(c.query, 90) }),
-        el("td", { text: String((c.test_case?.evidence ?? []).length) }),
-        el("td", { class: "right" }, loadBtn, " ", delBtn),
-      ));
-    }
+      },
+    });
+    tbody.append(el("tr", {},
+      el("td", { class: "mono", text: fmtTime(rec.saved_at) }),
+      el("td", { class: "mono", text: c.case_id ?? "—" }),
+      el("td", { class: "truncate", title: c.query ?? "", text: truncate(c.query, 90) }),
+      el("td", { class: "mono", text: String((c.test_case?.evidence ?? []).length) }),
+      el("td", { class: "right" }, loadBtn, " ", delBtn),
+    ));
+  }
+}
+
+async function refreshLibrary() {
+  const tbody = $("#library-table tbody");
+  skeletonRows(tbody, 5);
+  $("#library-empty").classList.add("hidden");
+  $("#library-count").textContent = "…";
+  try {
+    const { data: cases, storage } = await apiMeta("/api/cases");
+    state.libraryCases = Array.isArray(cases) ? cases : [];
+    state.storage.cases = storage;
+    renderLibrary();
   } catch (err) {
+    tbody.innerHTML = "";
+    $("#library-count").textContent = "—";
     toast(`Could not load case library: ${err.message}`);
   }
 }
 
 $("#btn-refresh-cases").addEventListener("click", refreshLibrary);
+$("#library-search").addEventListener("input", (ev) => {
+  state.filters.library = ev.target.value;
+  renderLibrary();
+});
 
 /* ---------------- history ---------------- */
 
-async function refreshRuns() {
-  try {
-    const runs = await api("/api/runs");
-    const tbody = $("#runs-table tbody");
-    tbody.innerHTML = "";
-    $("#runs-empty").classList.toggle("hidden", runs.length > 0);
-    for (const r of runs) {
-      const dec = r.predicted_decision;
-      let expectedCell = el("span", { class: "hint", text: "—" });
-      if (r.expected_decision) {
-        const ok = r.expected_decision === dec;
-        expectedCell = el("span", {},
-          r.expected_decision, " ",
-          el("span", { class: ok ? "match" : "mismatch", text: ok ? "✓" : "✗" }));
-      }
-      tbody.append(el("tr", { onclick: () => openRunModal(r.run_id) },
-        el("td", { class: "mono", text: fmtTime(r.timestamp) }),
-        el("td", { class: "mono", text: r.provider ?? "—" }),
-        el("td", { class: "mono", text: r.case_id ?? "—" }),
-        el("td", {}, el("span", { class: `decision-tag dt-${dec ?? "ERROR"}`, text: dec ?? "ERROR" })),
-        el("td", {}, expectedCell),
-        el("td", { class: "mono", text: "detail ›" }),
-      ));
+function renderRuns() {
+  const filter = (state.filters.history || "").trim().toLowerCase();
+  const all = state.runCases || [];
+  const runs = filter
+    ? all.filter((r) => `${r.case_id ?? ""} ${r.provider ?? ""} ${r.predicted_decision ?? ""}`.toLowerCase().includes(filter))
+    : all;
+  const tbody = $("#runs-table tbody");
+  tbody.innerHTML = "";
+  $("#runs-empty").classList.toggle("hidden", runs.length > 0);
+  $("#history-count").textContent = `${runs.length} run${runs.length === 1 ? "" : "s"}`;
+  const src = state.storage.runs
+    || (state.auth.authenticated && state.auth.storage === "cloud" ? "cloud" : "local");
+  for (const r of runs) {
+    const dec = r.predicted_decision;
+    let expectedCell = el("span", { class: "hint", text: "—" });
+    if (r.expected_decision) {
+      const ok = r.expected_decision === dec;
+      expectedCell = el("span", {},
+        r.expected_decision, " ",
+        el("span", { class: ok ? "match" : "mismatch", text: ok ? "✓" : "✗" }));
     }
+    tbody.append(el("tr", { onclick: () => openRunModal(r.run_id) },
+      el("td", { class: "mono", text: fmtTime(r.timestamp) }),
+      el("td", { class: "mono", text: r.provider ?? "—" }),
+      el("td", { class: "mono", text: r.case_id ?? "—" }),
+      el("td", {}, el("span", { class: `decision-tag dt-${dec ?? "ERROR"}`, text: dec ?? "ERROR" })),
+      el("td", {}, expectedCell),
+      el("td", {}, el("span", { class: `src-chip ${src}`, title: `Archived to ${src} storage`, text: src })),
+    ));
+  }
+}
+
+async function refreshRuns() {
+  const tbody = $("#runs-table tbody");
+  skeletonRows(tbody, 6);
+  $("#runs-empty").classList.add("hidden");
+  $("#history-count").textContent = "…";
+  try {
+    const { data: runs, storage } = await apiMeta("/api/runs");
+    state.runCases = Array.isArray(runs) ? runs : [];
+    state.storage.runs = storage;
+    renderRuns();
   } catch (err) {
+    tbody.innerHTML = "";
+    $("#history-count").textContent = "—";
     toast(`Could not load run history: ${err.message}`);
   }
 }
 
 $("#btn-refresh-runs").addEventListener("click", refreshRuns);
+$("#history-search").addEventListener("input", (ev) => {
+  state.filters.history = ev.target.value;
+  renderRuns();
+});
 
 async function openRunModal(runId) {
   try {
@@ -848,7 +1143,10 @@ $("#modal-backdrop").addEventListener("click", (ev) => {
   if (ev.target === $("#modal-backdrop")) $("#modal-backdrop").classList.add("hidden");
 });
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") $("#modal-backdrop").classList.add("hidden");
+  if (ev.key === "Escape") {
+    $("#modal-backdrop").classList.add("hidden");
+    closeAuth();
+  }
 });
 
 /* ---------------- benchmark view ---------------- */
@@ -859,6 +1157,7 @@ async function initBenchmarkChecklist() {
   if (state.benchCases.length === 0) {
     state.benchCases = await api("/api/benchmark-cases").catch(() => []);
   }
+  $("#bench-count").textContent = `${state.benchCases.length} cases`;
   for (const c of state.benchCases) {
     box.append(el("label", { class: "check-row" },
       el("input", { type: "checkbox", value: c.case_id, checked: true }),
@@ -896,24 +1195,37 @@ $("#btn-run-bench").addEventListener("click", async () => {
   }
 });
 
+function perCaseHeader() {
+  return el("div", { class: "pc-header" },
+    el("span", {}),
+    el("span", { text: "case" }),
+    el("span", { text: "expected" }),
+    el("span", { text: "predicted" }),
+    el("span", { class: "r", text: "time" }),
+  );
+}
+
 function perCaseRow(row, running) {
-  const stNode = el("span", { class: `st ${running ? "running" : ""}` });
-  let decTag = null;
+  let stateCls = "";
+  let pred = el("span", { class: "hint", text: "pending" });
   if (row.error) {
-    stNode.textContent = "failed";
-    decTag = el("span", { class: "pc-err", text: truncate(row.error, 60), title: row.error });
+    stateCls = "is-error";
+    pred = el("span", { class: "pc-err", text: truncate(row.error, 46), title: row.error });
   } else if (row.predicted) {
-    stNode.textContent = `${row.predicted}${row.ok ? " ✓" : " ✗"}`;
-    decTag = el("span", { class: `decision-tag dt-${row.predicted}`, text: row.predicted });
+    stateCls = "is-done";
+    pred = el("span", { class: `decision-tag dt-${row.predicted}` },
+      row.predicted,
+      row.ok ? " " : el("span", { class: "mismatch", text: " ✗" }),
+    );
   } else if (running) {
-    stNode.textContent = "running…";
-  } else {
-    stNode.textContent = "pending";
+    stateCls = "is-running";
+    pred = el("span", { class: "hint", text: "running…" });
   }
-  return el("div", { class: "pc-row" },
+  return el("div", { class: `pc-row ${stateCls}` },
+    el("span", { class: "pc-dot" }),
     el("span", { class: "cid", text: row.case_id }),
-    decTag ?? el("span", { class: "st", text: `expected ${row.expected}` }),
-    stNode,
+    el("span", { class: "exp", text: row.expected ? `expected ${row.expected}` : "—" }),
+    pred,
     el("span", { class: "lat", text: row.latency != null ? `${Number(row.latency).toFixed(1)}s` : "" }),
   );
 }
@@ -992,6 +1304,7 @@ async function pollJob(jobId) {
 
     const perCaseBox = $("#bench-per-case");
     perCaseBox.innerHTML = "";
+    perCaseBox.append(perCaseHeader());
     const seen = new Set(job.per_case.map((r) => r.case_id));
     const allRows = [...job.per_case];
     if (state.benchCases.length && job.status === "running") {
@@ -1025,4 +1338,6 @@ async function pollJob(jobId) {
   await initAuth();
   applyRoute();          // landing (logged-out) vs console (signed-in / guest)
   await initHealth();    // powers provider selects + the landing stats strip
+  await loadKeys();      // per-user provider keys (guests get env-only hints)
+  updateProviderHints();
 })();

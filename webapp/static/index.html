@@ -47,6 +47,7 @@
       <button class="nav-btn" data-view="library" type="button">Case Library</button>
       <button class="nav-btn" data-view="history" type="button">History</button>
       <button class="nav-btn" data-view="benchmark" type="button">Benchmark</button>
+      <button class="nav-btn" data-view="settings" type="button">Settings</button>
     </nav>
   </div>
 </header>
@@ -161,17 +162,10 @@
         <h2>Single-Case Evaluation</h2>
         <p class="sub">RAG retrieval → agentic loop → LLM reasoning → deterministic validation → evidence verification → deterministic evaluation</p>
       </div>
-      <div class="head-actions">
-        <button class="btn ghost" id="btn-demo">Load demo case</button>
-        <div class="select-wrap">
-          <label for="bench-select">Benchmark example</label>
-          <select id="bench-select"><option value="">— select —</option></select>
-        </div>
-      </div>
     </header>
 
-    <div class="eval-grid">
-      <!-- Editor column -->
+    <div class="eval-layout">
+      <!-- Editor column: case as a stack of sections -->
       <div class="col editor-col">
         <div class="card">
           <div class="card-head"><h3>Query</h3></div>
@@ -179,63 +173,76 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><h3>Instrument</h3></div>
+          <div class="card-head"><h3>Instrument parameters</h3></div>
           <div class="kv" id="kv-instrument"></div>
-          <button class="btn tiny ghost add-kv" data-kv="instrument">+ add field</button>
+          <button class="link-add add-kv" data-kv="instrument" type="button">+ add parameter</button>
         </div>
 
         <div class="card">
           <div class="card-head"><h3>Test data</h3></div>
           <div class="kv" id="kv-testdata"></div>
-          <button class="btn tiny ghost add-kv" data-kv="testdata">+ add field</button>
+          <button class="link-add add-kv" data-kv="testdata" type="button">+ add measurement</button>
         </div>
 
         <div class="card">
-          <div class="card-head"><h3>Evidence</h3></div>
+          <div class="card-head"><h3>Evidence</h3><span class="card-note mono" id="evidence-count"></span></div>
           <div id="evidence-list"></div>
-          <button class="btn tiny ghost" id="btn-add-evidence">+ add evidence</button>
+          <button class="link-add" id="btn-add-evidence" type="button">+ add evidence</button>
         </div>
+      </div>
 
-        <div class="card run-card">
-          <div class="run-row">
+      <!-- Run column: sticky controls -->
+      <aside class="col run-col">
+        <div class="run-sticky">
+          <div class="card run-card">
+            <div class="card-head"><h3>Run</h3></div>
             <div class="field">
               <label for="provider-select">Provider</label>
               <select id="provider-select"></select>
             </div>
-            <div class="field grow">
+            <div class="field">
               <label for="model-input">Model</label>
               <input id="model-input" type="text" spellcheck="false" placeholder="model name">
             </div>
+            <div class="field">
+              <label for="in-case-id">Case ID</label>
+              <input id="in-case-id" type="text" spellcheck="false" placeholder="auto">
+            </div>
+            <p class="hint" id="provider-hint"></p>
+            <button class="btn primary btn-block btn-run" id="btn-evaluate" type="button">Evaluate</button>
+            <button class="btn ghost btn-block" id="btn-save-case" type="button">Save case to library</button>
+            <div class="run-loader">
+              <div class="field">
+                <label for="bench-select">Benchmark example</label>
+                <select id="bench-select"><option value="">— select —</option></select>
+              </div>
+              <button class="btn ghost btn-block" id="btn-demo" type="button">Load demo case</button>
+            </div>
           </div>
-          <div class="run-row">
-            <input id="in-case-id" type="text" spellcheck="false" placeholder="case_id (auto)">
-            <button class="btn ghost" id="btn-save-case">Save case</button>
-            <button class="btn primary" id="btn-evaluate">Evaluate</button>
-          </div>
-          <p class="hint" id="provider-hint"></p>
-        </div>
-      </div>
 
-      <!-- Result column -->
-      <div class="col result-col">
-        <div id="result-placeholder" class="placeholder">
-          <p class="ph-title">No evaluation yet.</p>
-          <p class="dim">Compose a case on the left (or load the demo case) and press <b>Evaluate</b>.</p>
+          <div id="progress-panel" class="card progress-panel hidden">
+            <h3>Pipeline running</h3>
+            <ol class="stages" id="stages">
+              <li data-stage="0">Retrieving</li>
+              <li data-stage="1">Reasoning</li>
+              <li data-stage="2">Validating</li>
+              <li data-stage="3">Verifying</li>
+              <li data-stage="4">Evaluating</li>
+            </ol>
+            <div class="elapsed"><span id="elapsed">0.0 s</span> elapsed · live providers can take up to 2 minutes</div>
+          </div>
         </div>
-        <div id="progress-panel" class="card progress-panel hidden">
-          <h3>Pipeline running</h3>
-          <ol class="stages" id="stages">
-            <li data-stage="0">Retrieving</li>
-            <li data-stage="1">Reasoning</li>
-            <li data-stage="2">Validating</li>
-            <li data-stage="3">Verifying</li>
-            <li data-stage="4">Evaluating</li>
-          </ol>
-          <div class="elapsed"><span id="elapsed">0.0 s</span> elapsed · live providers can take up to 2 minutes</div>
-        </div>
-        <div id="result-panel" class="hidden"></div>
-      </div>
+      </aside>
     </div>
+
+    <!-- Results render full-width below -->
+    <section class="result-zone">
+      <div id="result-placeholder" class="placeholder">
+        <p class="ph-title">No evaluation yet.</p>
+        <p class="dim">Compose a case above (or load the demo case) and press <b>Evaluate</b>.</p>
+      </div>
+      <div id="result-panel" class="hidden"></div>
+    </section>
   </section>
 
   <!-- ============ VIEW: LIBRARY ============ -->
@@ -246,10 +253,14 @@
         <h2>Case Library</h2>
         <p class="sub" id="library-sub">Saved cases on this machine (<code>webapp/data/cases.json</code>)</p>
       </div>
-      <div class="head-actions"><button class="btn ghost" id="btn-refresh-cases">Refresh</button></div>
+      <div class="head-actions"><button class="btn ghost" id="btn-refresh-cases" type="button">Refresh</button></div>
     </header>
+    <div class="toolbar">
+      <input class="search" id="library-search" type="search" placeholder="Filter by case id or query…" autocomplete="off" spellcheck="false">
+      <span class="toolbar-count mono" id="library-count">—</span>
+    </div>
     <div class="card">
-      <div id="library-empty" class="placeholder small hidden"><p>No saved cases yet.</p><p class="dim">Save one from the Evaluate view.</p></div>
+      <div id="library-empty" class="placeholder small hidden"><p class="ph-title">No saved cases yet.</p><p class="dim">Save one from the Evaluate view — press “Save case to library”.</p></div>
       <div class="table-wrap">
         <table class="tbl" id="library-table">
           <thead><tr><th>Saved</th><th>Case ID</th><th>Query</th><th>Evidence</th><th class="right">Actions</th></tr></thead>
@@ -267,13 +278,17 @@
         <h2>Run History</h2>
         <p class="sub" id="history-sub">Archived evaluations, newest first (latest 200 kept)</p>
       </div>
-      <div class="head-actions"><button class="btn ghost" id="btn-refresh-runs">Refresh</button></div>
+      <div class="head-actions"><button class="btn ghost" id="btn-refresh-runs" type="button">Refresh</button></div>
     </header>
+    <div class="toolbar">
+      <input class="search" id="history-search" type="search" placeholder="Filter by case, provider or decision…" autocomplete="off" spellcheck="false">
+      <span class="toolbar-count mono" id="history-count">—</span>
+    </div>
     <div class="card">
-      <div id="runs-empty" class="placeholder small hidden"><p>No runs archived yet.</p></div>
+      <div id="runs-empty" class="placeholder small hidden"><p class="ph-title">No runs archived yet.</p><p class="dim">Run an evaluation — it is archived automatically.</p></div>
       <div class="table-wrap">
         <table class="tbl clickable" id="runs-table">
-          <thead><tr><th>Time</th><th>Provider</th><th>Case</th><th>Decision</th><th>Expected</th><th>Latency</th></tr></thead>
+          <thead><tr><th>Time</th><th>Provider</th><th>Case</th><th>Decision</th><th>Expected</th><th>Source</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -293,40 +308,59 @@
     <div class="bench-grid">
       <div class="col">
         <div class="card">
-          <div class="card-head"><h3>Configuration</h3></div>
-          <div class="run-row">
-            <div class="field">
-              <label for="bench-provider">Provider</label>
-              <select id="bench-provider"></select>
-            </div>
-            <div class="field grow">
-              <label for="bench-model">Model</label>
-              <input id="bench-model" type="text" spellcheck="false">
-            </div>
-          </div>
+          <div class="card-head"><h3>Cases</h3><span class="card-note mono" id="bench-count"></span></div>
           <div class="case-checklist" id="case-checklist"></div>
           <div class="run-row">
-            <button class="btn ghost" id="btn-check-all">All</button>
-            <button class="btn ghost" id="btn-check-none">None</button>
-            <span class="grow"></span>
-            <button class="btn primary" id="btn-run-bench">Run benchmark</button>
+            <button class="btn ghost" id="btn-check-all" type="button">Select all</button>
+            <button class="btn ghost" id="btn-check-none" type="button">Clear</button>
           </div>
-          <p class="hint warn" id="bench-warning">Live providers: rate limits may make this take 10–30 minutes. The stub provider finishes in seconds (offline).</p>
         </div>
       </div>
       <div class="col">
-        <div id="bench-empty" class="placeholder small"><p>No benchmark job yet.</p><p class="dim">Select cases and press <b>Run benchmark</b>.</p></div>
+        <div class="card">
+          <div class="card-head"><h3>Run controls</h3></div>
+          <div class="field">
+            <label for="bench-provider">Provider</label>
+            <select id="bench-provider"></select>
+          </div>
+          <div class="field">
+            <label for="bench-model">Model</label>
+            <input id="bench-model" type="text" spellcheck="false">
+          </div>
+          <p class="hint" id="bench-provider-hint"></p>
+          <button class="btn primary btn-block" id="btn-run-bench" type="button">Run benchmark</button>
+          <p class="hint warn" id="bench-warning">Live providers: rate limits may make this take 10–30 minutes. The stub provider finishes in seconds (offline).</p>
+        </div>
+
+        <div id="bench-empty" class="placeholder small"><p class="ph-title">No benchmark job yet.</p><p class="dim">Select cases and press <b>Run benchmark</b>.</p></div>
         <div id="bench-job" class="hidden">
           <div class="card">
-            <div class="card-head"><h3>Job progress</h3><span class="badge" id="bench-job-status">running</span></div>
+            <div class="card-head"><h3>Live job</h3><span class="badge" id="bench-job-status">running</span></div>
             <div class="progress"><div class="progress-bar" id="bench-progress-bar"></div></div>
             <p class="hint" id="bench-progress-text"></p>
             <div class="per-case" id="bench-per-case"></div>
           </div>
-          <div id="bench-metrics"></div>
         </div>
+        <div id="bench-metrics"></div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ VIEW: SETTINGS ============ -->
+  <section class="view" id="view-settings">
+    <header class="view-head">
+      <div>
+        <p class="eyebrow">Account</p>
+        <h2>Provider Keys</h2>
+        <p class="sub">Bring your own API keys for the live providers — encrypted at rest, used only for your evaluations, never displayed again.</p>
+      </div>
+    </header>
+
+    <div class="card note-card hidden" id="settings-guest-note">
+      <p>Sign in to save provider keys — guests can still run evaluations with keys provided by the server environment.</p>
+    </div>
+
+    <div class="keys-grid" id="keys-grid"></div>
   </section>
 </main>
 </div>
@@ -334,26 +368,40 @@
 <!-- Auth modal -->
 <div class="modal-backdrop hidden" id="auth-backdrop">
   <div class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-    <div class="modal-head">
-      <h3 id="auth-title">Sign in</h3>
-      <button class="btn tiny ghost" id="auth-close" type="button">Close</button>
+    <div class="auth-head">
+      <h3 id="auth-title">Welcome back</h3>
+      <button class="icon-btn quiet" id="auth-close" type="button" aria-label="Close dialog">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
     <div class="auth-body">
-      <div class="auth-tabs" role="tablist">
-        <button class="auth-tab active" data-tab="signin" type="button" role="tab">Sign in</button>
-        <button class="auth-tab" data-tab="signup" type="button" role="tab">Create account</button>
+      <div class="auth-tabs" role="tablist" aria-label="Authentication">
+        <button class="auth-tab active" data-tab="signin" type="button" role="tab" aria-selected="true">Sign in</button>
+        <button class="auth-tab" data-tab="signup" type="button" role="tab" aria-selected="false">Create account</button>
       </div>
       <form id="auth-form" novalidate>
-        <div class="field">
-          <label for="auth-email">Email</label>
+        <div class="afield">
+          <label class="micro" for="auth-email">Email</label>
           <input id="auth-email" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com">
+          <p class="afield-err hidden" id="auth-email-err" role="alert"></p>
         </div>
-        <div class="field">
-          <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="at least 8 characters">
+        <div class="afield">
+          <label class="micro" for="auth-password">Password</label>
+          <div class="pw-wrap">
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="at least 8 characters">
+            <button class="pw-toggle" id="auth-pw-toggle" type="button" aria-label="Show password">
+              <svg class="ico-eye" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="ico-eye-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.9 5.9A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.3 17.3 0 0 1-2.7 3.4M6.3 8.2A16.8 16.8 0 0 0 2.5 12S6 18.5 12 18.5c.9 0 1.7-.1 2.5-.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
+          </div>
+          <p class="afield-err hidden" id="auth-password-err" role="alert"></p>
         </div>
         <p class="auth-error hidden" id="auth-error" role="alert"></p>
-        <button class="btn primary btn-block" id="auth-submit" type="submit">Sign in</button>
+        <button class="btn primary btn-block" id="auth-submit" type="submit">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="auth-submit-label">Sign in</span>
+        </button>
+        <p class="auth-foot">Demo account available offline when the database is unreachable.</p>
         <p class="hint auth-guest-row hidden" id="auth-guest-row">
           Cloud storage unavailable — <a href="#" id="auth-guest">continue as offline guest</a> (cases and runs stay on this machine).
         </p>
