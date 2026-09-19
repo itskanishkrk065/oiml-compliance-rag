@@ -1,0 +1,71 @@
+{
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "config_file": "data/experiments/m9_ablation_necessity_off_v1.json",
+  "experiment_name": "M9_ABLATION_NECESSITY_CLASSIFICATION_OFF_V1",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  },
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "system_d_controls": {
+    "computability_gate": true,
+    "necessity_classification": false,
+    "evidence_verification": true
+  },
+  "pilot_mode": false,
+  "case_filter": null,
+  "timestamp": "2026-09-19T18:34:29Z",
+  "systems": [
+    {
+      "system_name": "System D (Proposed Agentic RAG - M9)",
+      "overall_accuracy": 0.9166666666666666,
+      "pass_f1": 0.888888888888889,
+      "fail_f1": 1.0,
+      "insufficient_data_f1": 0.888888888888889,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 4,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 1
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 3.0,
+      "average_retrieval_calls": 1.3333333333333333,
+      "average_latency_seconds": 11.183488083338792,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 1,
+        "necessary_abstention_count": 4,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 5,
+        "abstention_precision": 0.8,
+        "abstention_recall": 1.0,
+        "deterministic_criterion_resolution_rate": 0.5833333333333334
+      }
+    }
+  ]
+}

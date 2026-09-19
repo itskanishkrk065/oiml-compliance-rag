@@ -1,0 +1,71 @@
+{
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "config_file": "data/experiments/m9_ablation_m7_off_v1.json",
+  "experiment_name": "M9_ABLATION_EVIDENCE_VERIFICATION_OFF_V1",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  },
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "system_d_controls": {
+    "computability_gate": true,
+    "necessity_classification": true,
+    "evidence_verification": false
+  },
+  "pilot_mode": false,
+  "case_filter": null,
+  "timestamp": "2026-09-19T18:37:14Z",
+  "systems": [
+    {
+      "system_name": "System D (Proposed Agentic RAG - M9)",
+      "overall_accuracy": 0.5,
+      "pass_f1": 0.5,
+      "fail_f1": 0.5,
+      "insufficient_data_f1": 0.5,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 2,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 3
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 1,
+          "INSUFFICIENT_DATA": 2
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 1,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 3
+        }
+      },
+      "false_pass_rate": 0.14285714285714285,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.25,
+      "average_traceability": 1.0,
+      "average_llm_calls": 3.0,
+      "average_retrieval_calls": 1.1666666666666667,
+      "average_latency_seconds": 10.74507440282226,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 5,
+        "necessary_abstention_count": 3,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 8,
+        "abstention_precision": 0.375,
+        "abstention_recall": 0.75,
+        "deterministic_criterion_resolution_rate": 0.3333333333333333
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "api_failures": [
+    {
+      "experiment": "M9_STRONG_MODEL_EVALUATION_V1",
+      "system": "system_b_standalone_llm",
+      "case_id": "COMP-005",
+      "case_index": 5,
+      "error_type": "RetryBudgetExhaustedError",
+      "error_message": "System B (gemini-3.6-flash): transient retry budget exhausted after 4 attempts.",
+      "underlying_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "model": "gemini-3.6-flash",
+      "timestamp": "2026-09-19T18:42:51Z"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "benchmark_file": "data/benchmarks/compliance_benchmark_v2.json",
+  "config_file": "data/experiments/m9_ablation_gate_off_v1.json",
+  "experiment_name": "M9_ABLATION_COMPUTABILITY_GATE_OFF_V1",
+  "model": {
+    "provider": "gemini",
+    "name": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  },
+  "retry_policy": {
+    "max_attempts": 4,
+    "base_delay_seconds": 25.0,
+    "backoff_factor": 2.0,
+    "max_delay_seconds": 120.0
+  },
+  "agent_budget": {
+    "max_iterations": 5,
+    "max_retrievals": 8,
+    "max_invalid_retries": 2
+  },
+  "system_d_controls": {
+    "computability_gate": false,
+    "necessity_classification": true,
+    "evidence_verification": true
+  },
+  "pilot_mode": false,
+  "case_filter": null,
+  "timestamp": "2026-09-19T18:31:38Z",
+  "systems": [
+    {
+      "system_name": "System D (Proposed Agentic RAG - M9)",
+      "overall_accuracy": 0.8333333333333334,
+      "pass_f1": 0.7499999999999999,
+      "fail_f1": 1.0,
+      "insufficient_data_f1": 0.8,
+      "confusion_matrix": {
+        "PASS": {
+          "PASS": 3,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 2
+        },
+        "FAIL": {
+          "PASS": 0,
+          "FAIL": 3,
+          "INSUFFICIENT_DATA": 0
+        },
+        "INSUFFICIENT_DATA": {
+          "PASS": 0,
+          "FAIL": 0,
+          "INSUFFICIENT_DATA": 4
+        }
+      },
+      "false_pass_rate": 0.0,
+      "false_fail_rate": 0.0,
+      "incorrect_certainty_rate": 0.0,
+      "average_traceability": 1.0,
+      "average_llm_calls": 4.416666666666667,
+      "average_retrieval_calls": 1.5833333333333333,
+      "average_latency_seconds": 18.831524743252277,
+      "m9_extended_metrics": {
+        "unnecessary_abstention_count": 2,
+        "necessary_abstention_count": 4,
+        "total_ground_truth_id_count": 4,
+        "total_predicted_id_count": 6,
+        "abstention_precision": 0.6666666666666666,
+        "abstention_recall": 1.0,
+        "deterministic_criterion_resolution_rate": 0.5
+      }
+    }
+  ]
+}
