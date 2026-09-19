@@ -298,3 +298,60 @@ def list_models(
         "models": list(model_ids),
         "source": source,
     }
+
+
+def validate_key(
+    provider: str,
+    api_key: str | None,
+    fetch: FetchFn | None = None,
+) -> dict[str, Any]:
+    """
+    Validate a CANDIDATE API key against its provider (save-time check).
+
+    Unlike list_models (which resolves the stored key), this function
+    checks a specific key value so a typo'd or revoked key is rejected
+    in Settings BEFORE it can break an evaluation.
+
+    Returns ``{"ok": True, "provider", "model_count"}`` or raises
+    ``ModelsError`` with a short, safe, user-facing message.
+    """
+
+    if provider == "stub":
+        return {"ok": True, "provider": "stub", "model_count": 1}
+
+    if provider not in _PARSERS:
+        raise ModelsError(
+            f"Unknown provider '{provider}'. Available: stub, "
+            + ", ".join(_PARSERS)
+            + ".",
+            400,
+        )
+
+    key = (api_key or "").strip()
+    if not key:
+        raise ModelsError("The key is empty.", 400)
+
+    fetcher = fetch if fetch is not None else _fetch
+    url, headers = _request_for(provider, key)
+    try:
+        payload = fetcher(url, headers)
+        model_ids = _PARSERS[provider](payload)
+    except _ProviderHTTPError as exc:
+        # Gemini answers an invalid key on the models endpoint with
+        # 400 ("API key not valid"), not 401/403.
+        rejected = exc.status in (401, 403) or (
+            provider == "gemini" and exc.status == 400
+        )
+        if rejected:
+            raise ModelsError(
+                REJECTED_KEY_MESSAGE.format(provider=provider), 400
+            ) from None
+        raise ModelsError(UNREACHABLE_MESSAGE, 502) from None
+    except _ProviderUnreachable:
+        raise ModelsError(UNREACHABLE_MESSAGE, 502) from None
+    except ModelsError:
+        raise
+    except Exception:
+        raise ModelsError(GENERIC_MESSAGE, 500) from None
+
+    return {"ok": True, "provider": provider, "model_count": len(model_ids)}

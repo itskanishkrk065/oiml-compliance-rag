@@ -361,6 +361,11 @@ _QUOTA_MARKERS = (
     "too many requests",
 )
 _AUTH_MARKERS = ("api key", "api_key", "unauthorized", "401", "403", "forbidden")
+_ENV_VAR_BY_PROVIDER = {
+    "groq": "GROQ_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "cerebras": "CEREBRAS_API_KEY",
+}
 _NETWORK_MARKERS = (
     "timeout",
     "timed out",
@@ -396,9 +401,11 @@ def friendly_error(exc: BaseException, provider: str | None = None) -> str:
             "or wait for reset."
         )
     if any(m in text for m in _AUTH_MARKERS):
+        env_hint = _ENV_VAR_BY_PROVIDER.get(provider or "", "its API key")
         return (
             f"Provider authentication failed{f' for {provider}' if provider else ''} "
-            "— check that the API key environment variable is set correctly."
+            f"— the API key was rejected. Check your saved key in Settings "
+            f"(or the server's {env_hint} environment variable)."
         )
     if any(m in text for m in _NETWORK_MARKERS):
         return (
@@ -1217,6 +1224,34 @@ def keys_save_payload(
 ) -> dict[str, Any]:
     if user is None:
         return {"error": KEYS_SIGN_IN_MESSAGE, "status": 401}
+
+    # Save-time validation: reject typo'd/revoked keys immediately so a
+    # bad key can never silently break an evaluation later. If the
+    # provider is unreachable the key is still saved, with a warning.
+    try:
+        validation = models.validate_key(str(provider), key)
+    except models.ModelsError as exc:
+        if exc.status == 502:
+            try:
+                ensure_db_initialized()
+                entry = keys.save_key(_user_id(user), provider, key)
+            except db.DbUnavailable:
+                return {
+                    "error": KEYS_DB_DOWN_MESSAGE, "status": 503, "db_down": True,
+                }
+            except keys.KeysError as save_exc:
+                return {"error": str(save_exc), "status": save_exc.status}
+            return {
+                "ok": True,
+                "validated": False,
+                "warning": (
+                    "Saved, but the provider could not be reached to "
+                    "verify the key — it will be checked on first use."
+                ),
+                **entry,
+            }
+        return {"error": str(exc), "status": exc.status, "validated": False}
+
     try:
         ensure_db_initialized()
         entry = keys.save_key(_user_id(user), provider, key)
@@ -1224,7 +1259,12 @@ def keys_save_payload(
         return {"error": KEYS_DB_DOWN_MESSAGE, "status": 503, "db_down": True}
     except keys.KeysError as exc:
         return {"error": str(exc), "status": exc.status}
-    return {"ok": True, **entry}
+    return {
+        "ok": True,
+        "validated": True,
+        "model_count": validation.get("model_count"),
+        **entry,
+    }
 
 
 def keys_delete_payload(

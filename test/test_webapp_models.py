@@ -565,3 +565,101 @@ class TestEndpoint:
         assert body["source"] == "user"
         assert fetch.calls[0][1]["Authorization"] == "Bearer csk_USER-key-12345"
         assert body["models"][0] == "qwen-3.8-27b"
+
+
+def test_validate_key_roundtrip_and_rejection():
+    import webapp.models as models
+
+    def ok_fetch(url, headers):
+        return {"data": [{"id": "m1"}, {"id": "m2"}]}
+
+    result = models.validate_key("groq", "gsk-candidate", fetch=ok_fetch)
+    assert result == {"ok": True, "provider": "groq", "model_count": 2}
+
+    def rejected_fetch(url, headers):
+        raise models._ProviderHTTPError(401)
+
+    import pytest
+    with pytest.raises(models.ModelsError) as excinfo:
+        models.validate_key("groq", "gsk-bad", fetch=rejected_fetch)
+    assert "rejected by groq" in str(excinfo.value)
+
+    def unreachable_fetch(url, headers):
+        raise models._ProviderUnreachable("no route")
+
+    with pytest.raises(models.ModelsError) as excinfo2:
+        models.validate_key("cerebras", "csk-x", fetch=unreachable_fetch)
+    assert "unreachable" in str(excinfo2.value).lower()
+
+
+def test_keys_save_validates_before_storing(monkeypatch, tmp_path):
+    """A rejected key must NOT be stored; a valid one stores with
+    validated=True; unreachable stores with a warning."""
+    import importlib
+    import webapp.backend as backend
+    import webapp.models as models
+    import webapp.keys as keys_mod
+
+    monkeypatch.setenv("OIML_WEBAPP_DATA_DIR", str(tmp_path))
+    backend._DATA_DIR = tmp_path
+    backend.reset_lazy_state() if hasattr(backend, "reset_lazy_state") else None
+
+    user = {"id": "u-validate", "email": "v@t.test"}
+
+    # Record every save attempt (avoids touching any real database).
+    saves = []
+    real_save = keys_mod.save_key
+
+    def recording_save(uid, provider, key):
+        saves.append((provider, key))
+        return real_save.__wrapped__(uid, provider, key) if hasattr(
+            real_save, "__wrapped__"
+        ) else {"provider": provider, "set": True, "masked": "xx…yy",
+                "updated_at": "now", "source": "user"}
+
+    monkeypatch.setattr(keys_mod, "save_key", recording_save)
+
+    # 1) rejected -> not saved
+    def rejected(provider, key, fetch=None):
+        raise models.ModelsError(
+            "The saved key was rejected by groq. Check it in Settings.", 400
+        )
+
+    monkeypatch.setattr(models, "validate_key", rejected)
+    payload = backend.keys_save_payload(user, "groq", "gsk-bad")
+    assert payload.get("status") == 400
+    assert payload.get("validated") is False
+    assert saves == []  # a rejected key is never stored
+
+    # 2) valid -> saved with model_count
+    def valid(provider, key, fetch=None):
+        return {"ok": True, "provider": provider, "model_count": 7}
+
+    monkeypatch.setattr(models, "validate_key", valid)
+    payload = backend.keys_save_payload(user, "groq", "gsk-good")
+    assert payload.get("ok") is True
+    assert payload.get("validated") is True
+    assert payload.get("model_count") == 7
+
+    # 3) unreachable -> saved with warning
+    def unreachable(provider, key, fetch=None):
+        raise models.ModelsError("Provider unreachable — try again.", 502)
+
+    monkeypatch.setattr(models, "validate_key", unreachable)
+    payload = backend.keys_save_payload(user, "groq", "gsk-maybe")
+    assert payload.get("ok") is True
+    assert payload.get("validated") is False
+    assert "could not be reached" in payload.get("warning", "")
+
+
+def test_auth_error_message_mentions_settings_and_env():
+    import webapp.backend as backend
+
+    class FakeAuthError(Exception):
+        pass
+
+    msg = backend.friendly_error(
+        FakeAuthError("401 unauthorized: API key not valid"), "gemini"
+    )
+    assert "Settings" in msg
+    assert "GEMINI_API_KEY" in msg

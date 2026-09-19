@@ -453,7 +453,19 @@ class TestEndpointsAuthGating:
 
 
 class TestEndpointsFlow:
-    def test_put_get_delete_round_trip(self, fake_db, temp_keys_dir):
+    def test_put_get_delete_round_trip(
+        self, fake_db, temp_keys_dir, monkeypatch
+    ):
+        # Save-time validation calls the live provider; stub it.
+        import webapp.models as models
+
+        monkeypatch.setattr(
+            models,
+            "validate_key",
+            lambda p, k, fetch=None: {
+                "ok": True, "provider": p, "model_count": 3,
+            },
+        )
         session, user = make_user(fake_db)
         cookie = {"Cookie": f"oiml_session={session['token']}"}
 

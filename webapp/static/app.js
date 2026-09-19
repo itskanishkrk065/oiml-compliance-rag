@@ -777,15 +777,27 @@ async function saveProviderKey(pid, input, btn) {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: pid, key: value }),
-    }, 30000);
+    }, 60000);
+    if (resp.validated === false && resp.warning) {
+      // Saved but the provider was unreachable for verification.
+      input.value = "";
+      await loadKeys();
+      renderSettings();
+      updateProviderHints();
+      document.dispatchEvent(new CustomEvent("oiml:keys-changed"));
+      toast(resp.warning, "warn");
+      return;
+    }
     input.value = "";
     await loadKeys();
     renderSettings();
     updateProviderHints();
     document.dispatchEvent(new CustomEvent("oiml:keys-changed"));
-    toast(`Key saved for ${pid} — ${resp.masked}.`, "success");
+    const count = resp.model_count ? ` — verified, ${resp.model_count} models available` : "";
+    toast(`Key saved for ${pid} — ${resp.masked}${count}.`, "success");
   } catch (err) {
-    toast(err.message);
+    // Rejected key: keep the input value so the user can fix the typo.
+    toast(err.message, "error");
   } finally {
     btn.disabled = false;
   }
