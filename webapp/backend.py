@@ -206,6 +206,14 @@ def build_system_with_keys(
     from llm.api_retry import RetryPolicy
     from llm.reasoning_adapter import ReasoningAdapter
 
+    # Interactive sessions need more patience than the default policy:
+    # live providers rate-limit heavily (this 8-attempt / 25s→120s
+    # configuration is what survived rate limits in the experiments).
+    live_policy = RetryPolicy(
+        max_attempts=8, base_delay_seconds=25.0,
+        backoff_factor=2.0, max_delay_seconds=120.0,
+    )
+
     if provider == "stub":
         return SystemDAgenticRAG(
             retriever=retriever,
@@ -222,13 +230,13 @@ def build_system_with_keys(
         if not api_key:
             raise SystemExit("ERROR: no API key available for Groq.")
         transport = GroqTransport(
-            api_key=api_key, model=model, retry_policy=RetryPolicy()
+            api_key=api_key, model=model, retry_policy=live_policy
         )
         return SystemDAgenticRAG(
             retriever=retriever,
             retrieval_units=units,
             run_id_prefix="M9-GRQ-",
-            action_adapter=GroqActionProposalAdapter(api_key=api_key, model=model),
+            action_adapter=GroqActionProposalAdapter(api_key=api_key, model=model, retry_policy=live_policy),
             reasoning_adapter=ReasoningAdapter(transport=transport),
         )
 
@@ -239,13 +247,13 @@ def build_system_with_keys(
         if not api_key:
             raise SystemExit("ERROR: no API key available for Cerebras.")
         transport = CerebrasTransport(
-            api_key=api_key, model=model, retry_policy=RetryPolicy()
+            api_key=api_key, model=model, retry_policy=live_policy
         )
         return SystemDAgenticRAG(
             retriever=retriever,
             retrieval_units=units,
             run_id_prefix="M9-CBR-",
-            action_adapter=CerebrasActionProposalAdapter(api_key=api_key, model=model),
+            action_adapter=CerebrasActionProposalAdapter(api_key=api_key, model=model, retry_policy=live_policy),
             reasoning_adapter=ReasoningAdapter(transport=transport),
         )
 
@@ -260,14 +268,14 @@ def build_system_with_keys(
         # the GEMINI_API_KEY env var and fails with an auth error when
         # the key came from Settings.
         transport = GeminiTransport(
-            api_key=api_key, model=model, retry_policy=RetryPolicy()
+            api_key=api_key, model=model, retry_policy=live_policy
         )
         return SystemDAgenticRAG(
             retriever=retriever,
             retrieval_units=units,
             run_id_prefix="M9-EXP-",
             action_adapter=GeminiActionProposalAdapter(
-                model=model, api_key=api_key
+                model=model, api_key=api_key, retry_policy=live_policy
             ),
             reasoning_adapter=ReasoningAdapter(transport=transport),
         )
@@ -361,8 +369,7 @@ _QUOTA_MARKERS = (
     "quota",
     "rate limit",
     "rate_limit",
-    "ratelimit",
-    "429",
+    "ratelimit",    "429",
     "resource_exhausted",
     "too many requests",
 )
@@ -372,6 +379,20 @@ _ENV_VAR_BY_PROVIDER = {
     "gemini": "GEMINI_API_KEY",
     "cerebras": "CEREBRAS_API_KEY",
 }
+# Server-side capacity errors (retried with backoff, but can outlast the
+# retry budget): must surface a distinct, actionable message.
+_OVERLOAD_MARKERS = (
+    "overloaded",
+    "overload",
+    "503",
+    "unavailable",
+    "server error",
+    "500",
+    "bad gateway",
+    "try again later",
+    "capacity",
+    "high demand",
+)
 _NETWORK_MARKERS = (
     "timeout",
     "timed out",
@@ -415,6 +436,12 @@ def friendly_error(exc: BaseException, provider: str | None = None) -> str:
         return (
             "Provider daily quota exhausted — try another provider/model "
             "or wait for reset."
+        )
+    if any(m in text for m in _OVERLOAD_MARKERS):
+        return (
+            "The provider is temporarily overloaded (server-side capacity) — "
+            "the pipeline retried with backoff but kept hitting it. Wait a "
+            "few minutes and retry, or switch model/provider."
         )
     if any(m in text for m in _AUTH_MARKERS):
         env_hint = _ENV_VAR_BY_PROVIDER.get(provider or "", "its API key")

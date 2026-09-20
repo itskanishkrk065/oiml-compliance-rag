@@ -663,3 +663,42 @@ def test_auth_error_message_mentions_settings_and_env():
     )
     assert "Settings" in msg
     assert "GEMINI_API_KEY" in msg
+
+
+def test_overload_errors_get_distinct_message():
+    import webapp.backend as backend
+    from llm.api_retry import RetryPolicy, execute_with_retry, RetryBudgetExhaustedError
+
+    cause = RuntimeError(
+        "503 UNAVAILABLE: The model is overloaded. Please try again later."
+    )
+
+    def op():
+        raise cause
+
+    try:
+        execute_with_retry(
+            op, RetryPolicy(max_attempts=2, base_delay_seconds=0.001)
+        )
+    except RetryBudgetExhaustedError as e:
+        msg = backend.friendly_error(e, "gemini")
+        assert "overloaded" in msg
+        assert "retry" in msg
+        assert "RetryBudgetExhaustedError" not in msg
+
+
+def test_live_systems_use_patient_retry_policy():
+    """Webapp live providers must use the 8-attempt interactive policy
+    (the default 4-attempt policy dies under provider rate limits)."""
+    from webapp.backend import build_system_with_keys
+
+    class DummyRetriever:
+        def retrieve(self, query, top_k=10):
+            return []
+
+    system = build_system_with_keys(
+        "gemini", "m", DummyRetriever(), [], api_key="AIza-k"
+    )
+    transport = system.reasoning_adapter.transport
+    assert transport.retry_policy.max_attempts == 8
+    assert transport.retry_policy.max_delay_seconds == 120.0
